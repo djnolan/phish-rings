@@ -25,7 +25,7 @@ export const SCENES: SpikeScene[] = [
   {
     id: 'ring',
     title: 'One ring: The Moma Dance (14:26, original, debut 1998)',
-    reference: '/reference/ring.jpg',
+    reference: `${import.meta.env.BASE_URL}reference/ring.jpg`,
     crop: { cx: 961, cy: 3785, size: 900 },
     rings: () => [
       {
@@ -38,7 +38,7 @@ export const SCENES: SpikeScene[] = [
   {
     id: 'pair',
     title: 'Linked pair: Prince Caspian -> Frankenstein (true segue)',
-    reference: '/reference/pair.jpg',
+    reference: `${import.meta.env.BASE_URL}reference/pair.jpg`,
     crop: { cx: 1950, cy: 4350, size: 900 },
     rings: (look, overlap) => {
       const [ax, ay] = posterToWorld(1942, 4211, 1950, 4350)

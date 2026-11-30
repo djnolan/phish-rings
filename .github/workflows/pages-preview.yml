@@ -1,0 +1,73 @@
+# Publish every branch to GitHub Pages under its own folder:
+#   https://djnolan.github.io/phish-rings/<branch>/   (slashes in the name become dashes)
+# The site root redirects to main/. Deleting a branch removes its folder.
+# Pages must be set to "Deploy from a branch": gh-pages, / (root).
+# Stopgap until the app moves to Netlify.
+name: Branch previews
+
+on:
+  push:
+    branches-ignore: [gh-pages]
+  delete:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Stage site
+        id: stage
+        run: |
+          slug=$(echo "$GITHUB_REF_NAME" | sed 's#[^A-Za-z0-9._-]#-#g')
+          mkdir -p site
+          cp -r dist "site/$slug"
+          cat > site/index.html <<'HTML'
+          <!doctype html><meta charset="utf-8"><title>Phish Rings</title>
+          <meta http-equiv="refresh" content="0; url=./main/"><a href="./main/">Phish Rings (main)</a>
+          HTML
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          keep_files: true
+          commit_message: "Preview ${{ github.ref_name }} @ ${{ github.sha }}"
+      - name: Link
+        run: |
+          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/${{ steps.stage.outputs.slug }}/"
+          echo "Preview: $url"
+          echo "### Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup:
+    if: github.event_name == 'delete' && github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Remove the deleted branch's folder
+        env:
+          REF: ${{ github.event.ref }}
+        run: |
+          slug=$(echo "$REF" | sed 's#[^A-Za-z0-9._-]#-#g')
+          if [ -n "$slug" ] && [ -d "$slug" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git rm -rq "$slug"
+            git commit -m "Remove preview $slug"
+            git push
+          fi

@@ -12,6 +12,8 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
+Every pushed branch is published to `https://djnolan.github.io/phish-rings/<branch>/` (slashes become dashes) by `.github/workflows/pages-preview.yml`. Stopgap until Netlify.
+
 The page shows the poster crop next to the live render. Use **Poster overlay** to fade the crop over the
 render, and the **Tune the look** panel (top right) to adjust shape, clay, light, shadows and paper live.
 Once values look right, copy them into `src/look/tuning.ts`.

@@ -17,19 +17,37 @@ export interface RingSpec {
   diameter: number
   center: [number, number]
   links?: LinkSpec[]
+  /** Which way this ring tilts at its links: +1 or -1. Alternate down a chain. */
+  linkSide?: 1 | -1
+  /**
+   * How much of the link tilt this ring takes, 0..1 (default 1). On the poster the ring that
+   * passes through (usually the smaller one) is tipped, and the one it hangs from stays nearly flat.
+   */
+  linkTiltScale?: number
 }
 
 export interface LookParams {
   /** Radial wobble amount, as a fraction of the radius. */
   wobble: number
-  /** Height of the over/under wave at a link, in world units. */
+  /**
+   * Largest seeded 3D tilt for a ring with no links, in radians. On the poster, rings are tipped
+   * out of the paper plane by varying amounts, which is why some circles read as ovals and some
+   * diamonds as taller or skewed.
+   */
+  tilt: number
+  /**
+   * 3D tilt for linked rings, in radians, around the link direction. Partners tilt opposite
+   * ways, so each ring passes over its partner at one crossing and under at the other.
+   */
+  linkTilt: number
+  /** Seeded wobble of the link tilt axis away from the link direction, in radians. */
+  linkAxisJitter: number
+  /** Extra local over/under wave at a link, in world units, mostly on the ring that stays flat. */
   linkWave: number
   /** Angular half-width of the link wave, in radians. */
   linkSpread: number
   /** Diamond corner radius as a fraction of the half side. */
   diamondCorner: number
-  /** Diamonds on the poster stand a little taller than wide (height / width). */
-  diamondAspect: number
   /** Diamond tip-to-tip diagonal relative to a circle's diameter for the same length. */
   diamondScale: number
   /** Random tube thickness variation, as a fraction of tube radius. */
@@ -38,11 +56,13 @@ export interface LookParams {
 
 export const DEFAULT_LOOK: LookParams = {
   wobble: 0.015,
-  linkWave: 0.55,
+  tilt: 0.3,
+  linkTilt: 0.6,
+  linkAxisJitter: 0.35,
+  linkWave: 0.5,
   linkSpread: 0.75,
   diamondCorner: 0.22,
-  diamondAspect: 1.15,
-  diamondScale: 1.08,
+  diamondScale: 1.15,
   tubeLumps: 0.035,
 }
 
@@ -114,15 +134,13 @@ export function ringOutline(spec: RingSpec, look: LookParams): THREE.Vector2[] {
           const a = (i / SAMPLES) * Math.PI * 2
           return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)
         })
-      : roundedDiamond(r * look.diamondScale, look.diamondCorner, SAMPLES).map((p) => {
-          const k = Math.sqrt(look.diamondAspect) // stretch, keeping area
-          return new THREE.Vector2(p.x / k, p.y * k)
-        })
+      : roundedDiamond(r * look.diamondScale, look.diamondCorner, SAMPLES)
 
   // Low-frequency radial wobble, seeded per song: a slight egg, a slight lean, never a perfect shape.
   const harmonics = [2, 3, 4].map((n) => ({
     n,
-    amp: (look.wobble * (0.5 + rand())) / (n - 1),
+    // Diamonds keep straighter sides than circles on the poster.
+    amp: ((spec.shape === 'diamond' ? 0.35 : 1) * look.wobble * (0.5 + rand())) / (n - 1),
     phase: rand() * Math.PI * 2,
   }))
   const lean = (rand() - 0.5) * (spec.shape === 'diamond' ? 0.16 : 0) // diamonds sit a few degrees off true
@@ -135,31 +153,70 @@ export function ringOutline(spec: RingSpec, look: LookParams): THREE.Vector2[] {
 }
 
 /**
- * Build the clay tube. Linked rings get a localized over/under wave around each link:
- * z = +wave * sin(theta - linkAngle) * window. Both partners use the same rule, which
- * puts one ring over at one crossing and under at the other.
+ * The ring's centerline in 3D, relative to its center (z relative to HOVER). Built flat, plus a
+ * small local over/under wave at each link, then tipped out of the paper plane:
+ * - a ring with links tilts by `linkTilt` around its link direction (jittered per song), with
+ *   `linkSide` picking the direction so partners lean opposite ways and thread through each other;
+ * - a ring with no links gets a small seeded tilt around a random axis, for variation.
  */
-export function buildRingGeometry(spec: RingSpec, look: LookParams): THREE.TubeGeometry {
+export function ringCenterline(spec: RingSpec, look: LookParams): THREE.Vector3[] {
   const rand = rng(hashString(spec.seed) ^ 0x9e3779b9)
   const outline = ringOutline(spec, look)
   const zPhase = rand() * Math.PI * 2
-  const pts = outline.map((p) => {
+  const links = spec.links ?? []
+  const side = spec.linkSide ?? 1
+  // Link axis, folded into the upper half plane (a chain ring links up and down: both lie on one axis).
+  const fold = (a: number) => (Math.sin(a) < 0 || (Math.sin(a) === 0 && Math.cos(a) < 0) ? a + Math.PI : a)
+  const linkAxis = links.length
+    ? Math.atan2(
+        links.reduce((s, l) => s + Math.sin(fold(l.angle)), 0),
+        links.reduce((s, l) => s + Math.cos(fold(l.angle)), 0),
+      )
+    : 0
+  // Side of the axis that rises when side = +1 (the right side for a vertical axis).
+  const perp = new THREE.Vector2(Math.sin(linkAxis), -Math.cos(linkAxis))
+  const r = spec.diameter / 2
+  // The wave mostly belongs to the ring that stays flat; a fully tipped ring keeps straight sides.
+  const wave = look.linkWave * (1 - 0.85 * (spec.linkTiltScale ?? 1))
+  const flat = outline.map((p) => {
     const a = Math.atan2(p.y, p.x)
-    let z = HOVER + 0.025 * Math.sin(2 * a + zPhase)
-    for (const link of spec.links ?? []) {
-      const d = angleDiff(a, link.angle)
-      const w = Math.exp(-((d / look.linkSpread) ** 2))
-      z += look.linkWave * Math.sin(d) * w
+    let z = 0.025 * Math.sin(2 * a + zPhase)
+    for (const link of links) {
+      // Extra local lift at each crossing, in the same direction as the tilt.
+      const w = Math.exp(-((angleDiff(a, link.angle) / look.linkSpread) ** 2))
+      z += side * wave * (p.dot(perp) / r) * w
     }
-    return new THREE.Vector3(p.x + spec.center[0], p.y + spec.center[1], z)
+    return new THREE.Vector3(p.x, p.y, z)
   })
+
+  let axisAngle: number
+  let tilt: number
+  if (links.length > 0) {
+    axisAngle = linkAxis + (rand() - 0.5) * 2 * look.linkAxisJitter
+    tilt = side * look.linkTilt * (spec.linkTiltScale ?? 1) * (0.85 + 0.3 * rand())
+  } else {
+    axisAngle = rand() * Math.PI
+    tilt = look.tilt * (0.25 + 0.75 * rand())
+  }
+  // Rotating by +tilt around an in-plane axis lifts the side to the axis' right (clockwise from it).
+  // With a vertical axis and side = +1: left side (x < 0) goes down, right side goes up.
+  const axis = new THREE.Vector3(Math.cos(axisAngle), Math.sin(axisAngle), 0)
+  const q = new THREE.Quaternion().setFromAxisAngle(axis, -tilt)
+  return flat.map((p) => p.applyQuaternion(q))
+}
+
+/** Build the clay tube around the tilted centerline. */
+export function buildRingGeometry(spec: RingSpec, look: LookParams): THREE.TubeGeometry {
+  const rand = rng(hashString(spec.seed) ^ 0x51ed270b)
+  const pts = ringCenterline(spec, look).map((p) => new THREE.Vector3(p.x + spec.center[0], p.y + spec.center[1], p.z + HOVER))
   const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal')
   const tubular = 360
   const radial = 28
   const geo = new THREE.TubeGeometry(curve, tubular, TUBE_RADIUS, radial, true)
 
   // Lumpy tube: vary thickness slowly along the ring, like a hand-rolled coil.
-  const lumps = [3, 5, 8].map((n) => ({ n, amp: look.tubeLumps * (0.4 + rand() * 0.8), ph: rand() * Math.PI * 2 }))
+  const lumpScale = spec.shape === 'diamond' ? 0.3 : 1 // lumps on straight sides read as wavy edges
+  const lumps = [3, 5, 8].map((n) => ({ n, amp: lumpScale * look.tubeLumps * (0.4 + rand() * 0.8), ph: rand() * Math.PI * 2 }))
   const pos = geo.attributes.position as THREE.BufferAttribute
   const center = new THREE.Vector3()
   const v = new THREE.Vector3()
@@ -178,9 +235,9 @@ export function buildRingGeometry(spec: RingSpec, look: LookParams): THREE.TubeG
   return geo
 }
 
-/** Extent of a ring's centerline along y, after wobble (local, relative to center). */
+/** Extent of a ring's centerline along y as seen from above, after wobble and tilt (relative to center). */
 export function outlineYExtent(spec: RingSpec, look: LookParams): { minY: number; maxY: number } {
-  const o = ringOutline({ ...spec, center: [0, 0] }, look)
+  const o = ringCenterline({ ...spec, center: [0, 0] }, look)
   let minY = Infinity
   let maxY = -Infinity
   for (const p of o) {

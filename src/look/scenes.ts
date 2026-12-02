@@ -48,6 +48,8 @@ export const SCENES: SpikeScene[] = [
         diameter: diameterForSeconds(428),
         center: [ax, ay],
         links: [{ angle: -Math.PI / 2 }],
+        linkSide: 1,
+        linkTiltScale: 0.15,
       }
       const b0: RingSpec = {
         seed: 'Frankenstein',
@@ -55,6 +57,7 @@ export const SCENES: SpikeScene[] = [
         diameter: diameterForSeconds(310),
         center: [0, 0],
         links: [{ angle: Math.PI / 2 }],
+        linkSide: -1,
       }
       // Hang the diamond so its top tip sits `overlap` inside the circle's bottom.
       const aExt = outlineYExtent(a, look)

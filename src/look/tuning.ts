@@ -33,7 +33,7 @@ export const COLORS: Record<string, string> = {
 
 export const TUNING: Tuning = {
   shape: DEFAULT_LOOK,
-  linkOverlap: 0.5,
+  linkOverlap: 0.46,
   clay: {
     roughness: 0.5,
     sheen: 0.3,

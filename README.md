@@ -34,7 +34,8 @@ python3 scripts/compare.py                        # writes docs/spike/compare-*.
 | --- | --- | --- |
 | Measurements | `constants.ts` | 139 poster px = 1 world unit. Tube radius 38 px on every ring. |
 | Ring curve | `ringGeometry.ts` | Circle or rounded diamond, low-frequency wobble seeded by song title, a slightly lumpy tube. |
-| Interlock | `ringGeometry.ts` | Each link adds a local over/under wave `z = wave * sin(theta - linkAngle) * window`. Both rings use the same rule, so one is over at one crossing and under at the other. Works down a chain of any length. |
+| 3D tilt | `ringGeometry.ts` | Rings are tipped out of the paper plane, as on the poster. Unlinked rings get a small seeded tilt around a random in-paper axis. |
+| Interlock | `ringGeometry.ts` | Linked rings tilt around the link direction (the y axis for a vertical chain, jittered per song), partners in opposite directions, so each is over at one crossing and under at the other. The ring that passes through takes most of the tilt; the one it hangs from stays nearly flat and adds a small local wave. Works down a chain of any length (alternate `linkSide`). |
 | Clay | `textures.ts`, `Ring.tsx` | Physical material, procedural tileable crease normal map. |
 | Paper and shadows | `PaperGround.tsx` | Paper grain, violet flecks, vignette. Shadows are projected silhouettes, see below. |
 | Values | `tuning.ts` | Every tuned number in one place. |
@@ -50,7 +51,8 @@ preview and export. A regular shadow map from the key light still handles ring-o
 
 - **Size is by area.** Centerline diameters: YEM (24:06) 728 px, Stash (19:24) 672 px, Moma Dance (14:26) 554 px.
   Those ratios follow the square root of length, not length. Diameter ~ 19.2 px x sqrt(seconds).
-- **Diamonds are a little taller than wide** (height/width 1.1 to 1.2 across the poster) and about 8% larger tip to
-  tip than a circle's diameter for the same length.
+- **Rings are tilted in 3D, not stretched.** Diamonds look taller or skewed because they're tipped out of the paper:
+  Frankenstein's and Ya Mar's diagonals are equal length but cross at 71 and 63 degrees (a square tilted around a side),
+  while Loving Cup and Drifting have perpendicular diagonals with one shortened (tilted around a diagonal).
 - **Tube thickness is constant**: ~76 px on every ring.
 - **Shadow offsets vary across the sheet**, as if from a nearby light. The spike uses one average direction per shadow.

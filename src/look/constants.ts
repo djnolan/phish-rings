@@ -14,8 +14,8 @@ export const TUBE_RADIUS = 38 / PX_PER_UNIT
  */
 export const SIZE_K = 19.2 / PX_PER_UNIT
 
-/** How high the ring centerlines float above the paper. Sets the shadow offsets. */
-export const HOVER = 0.6
+/** Height of ring centers above the paper. High enough that tilted rings never touch it. Shadows are placed by `shadowLift` in tuning.ts. */
+export const HOVER = 1.5
 
 /** Convert a poster pixel coordinate to world space, relative to a crop center. */
 export function posterToWorld(px: number, py: number, cx: number, cy: number): [number, number] {

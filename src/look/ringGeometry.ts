@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { HOVER, TUBE_RADIUS } from './constants'
+import { HOVER, MAX_RISE, TUBE_RADIUS } from './constants'
 import { hashString, rng } from './random'
 
 export type RingShape = 'circle' | 'diamond'
@@ -198,6 +198,9 @@ export function ringCenterline(spec: RingSpec, look: LookParams): THREE.Vector3[
     axisAngle = rand() * Math.PI
     tilt = look.tilt * (0.25 + 0.75 * rand())
   }
+  // A very long song's ring would dip into the paper at full tilt, so big rings tip less.
+  const maxTilt = Math.asin(Math.min(1, MAX_RISE / (r * (spec.shape === 'diamond' ? look.diamondScale : 1))))
+  tilt = THREE.MathUtils.clamp(tilt, -maxTilt, maxTilt)
   // Rotating by +tilt around an in-plane axis lifts the side to the axis' right (clockwise from it).
   // With a vertical axis and side = +1: left side (x < 0) goes down, right side goes up.
   const axis = new THREE.Vector3(Math.cos(axisAngle), Math.sin(axisAngle), 0)
@@ -235,14 +238,21 @@ export function buildRingGeometry(spec: RingSpec, look: LookParams): THREE.TubeG
   return geo
 }
 
-/** Extent of a ring's centerline along y as seen from above, after wobble and tilt (relative to center). */
-export function outlineYExtent(spec: RingSpec, look: LookParams): { minY: number; maxY: number } {
-  const o = ringCenterline({ ...spec, center: [0, 0] }, look)
-  let minY = Infinity
-  let maxY = -Infinity
-  for (const p of o) {
-    minY = Math.min(minY, p.y)
-    maxY = Math.max(maxY, p.y)
+export interface Extent {
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+}
+
+/** Extent of a ring's centerline as seen from above, after wobble and tilt (relative to its center). */
+export function outlineExtent(spec: RingSpec, look: LookParams): Extent {
+  const e: Extent = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }
+  for (const p of ringCenterline(spec, look)) {
+    e.minX = Math.min(e.minX, p.x)
+    e.maxX = Math.max(e.maxX, p.x)
+    e.minY = Math.min(e.minY, p.y)
+    e.maxY = Math.max(e.maxY, p.y)
   }
-  return { minY, maxY }
+  return e
 }

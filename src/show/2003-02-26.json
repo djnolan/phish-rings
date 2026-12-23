@@ -1,0 +1,41 @@
+{
+  "date": "2003-02-26",
+  "venue": "Worcester Centrum Centre",
+  "city": "Worcester, MA",
+  "sets": [
+    {
+      "label": "1",
+      "songs": [
+        { "title": "You Enjoy Myself", "seconds": 1435, "debutYear": 1986, "isCover": false, "segueNext": "soft" },
+        { "title": "Clone", "seconds": 274, "debutYear": 2003, "isCover": true, "segueNext": "none" },
+        { "title": "Roggae", "seconds": 555, "debutYear": 1998, "isCover": false, "segueNext": "none" },
+        { "title": "Drifting", "seconds": 556, "debutYear": 2003, "isCover": true, "segueNext": "none" },
+        { "title": "Blue Skies", "seconds": 180, "debutYear": 2003, "isCover": true, "segueNext": "none" },
+        { "title": "The Moma Dance", "seconds": 866, "debutYear": 1998, "isCover": false, "segueNext": "none" },
+        { "title": "Final Flight", "seconds": 266, "debutYear": 2003, "isCover": true, "segueNext": "soft" },
+        { "title": "Maze", "seconds": 974, "debutYear": 1992, "isCover": false, "segueNext": "none" }
+      ]
+    },
+    {
+      "label": "2",
+      "songs": [
+        { "title": "Stash", "seconds": 1164, "debutYear": 1990, "isCover": false, "segueNext": "none" },
+        { "title": "Ghost", "seconds": 912, "debutYear": 1997, "isCover": false, "segueNext": "true" },
+        { "title": "Low Rider", "seconds": 125, "debutYear": 1985, "isCover": true, "segueNext": "true" },
+        { "title": "Makisupa Policeman", "seconds": 226, "debutYear": 1984, "isCover": false, "segueNext": "true" },
+        { "title": "Ya Mar", "seconds": 521, "debutYear": 1987, "isCover": true, "segueNext": "none" },
+        { "title": "Guyute", "seconds": 602, "debutYear": 1994, "isCover": false, "segueNext": "none" },
+        { "title": "Waves", "seconds": 570, "debutYear": 2002, "isCover": false, "segueNext": "soft" },
+        { "title": "Prince Caspian", "seconds": 428, "debutYear": 1995, "isCover": false, "segueNext": "true" },
+        { "title": "Frankenstein", "seconds": 310, "debutYear": 1989, "isCover": true, "segueNext": "soft" },
+        { "title": "Golgi Apparatus", "seconds": 281, "debutYear": 1986, "isCover": false, "segueNext": "none" }
+      ]
+    },
+    {
+      "label": "E",
+      "songs": [
+        { "title": "Loving Cup", "seconds": 671, "debutYear": 1993, "isCover": true, "segueNext": "none" }
+      ]
+    }
+  ]
+}

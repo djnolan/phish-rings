@@ -128,11 +128,13 @@ const groundFrag = /* glsl */ `
  * That gives exact control over offset, softness and tone, costs the same in preview and
  * export, and matches the flat, even shadows on the poster.
  */
-export function PaperGround({ bounds, poster, shadows, paper, lift, texelsPerUnit = 160 }: PaperGroundProps) {
-  const { gl, scene } = useThree()
+export function PaperGround({ bounds, poster, shadows, paper, lift, texelsPerUnit: wantedTexels = 160 }: PaperGroundProps) {
+  const { gl, scene, invalidate } = useThree()
   const [minX, minY, w, h] = bounds
-  const texW = Math.min(4096, Math.round(w * texelsPerUnit))
-  const texH = Math.min(4096, Math.round(h * texelsPerUnit))
+  // Cap both sides together, so a full sheet keeps square texels and the blur keeps its width.
+  const texelsPerUnit = Math.min(wantedTexels, 4096 / Math.max(w, h))
+  const texW = Math.round(w * texelsPerUnit)
+  const texH = Math.round(h * texelsPerUnit)
 
   const res = useMemo(() => {
     const mk = () =>
@@ -192,6 +194,9 @@ export function PaperGround({ bounds, poster, shadows, paper, lift, texelsPerUni
     },
     [res],
   )
+
+  // The canvas only draws on demand, and these props reach the screen through useFrame.
+  useEffect(() => invalidate(), [invalidate, bounds, poster, shadows, paper, lift, texelsPerUnit])
 
   useFrame(() => {
     const prevTarget = gl.getRenderTarget()

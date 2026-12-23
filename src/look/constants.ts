@@ -17,11 +17,15 @@ export const SIZE_K = 19.2 / PX_PER_UNIT
 /** Height of ring centers above the paper. High enough that tilted rings never touch it. Shadows are placed by `shadowLift` in tuning.ts. */
 export const HOVER = 1.5
 
+/** Highest a tilted ring's centerline may rise above (or dip below) its center without the tube touching the paper. */
+export const MAX_RISE = HOVER - TUBE_RADIUS
+
 /** Convert a poster pixel coordinate to world space, relative to a crop center. */
 export function posterToWorld(px: number, py: number, cx: number, cy: number): [number, number] {
   return [(px - cx) / PX_PER_UNIT, -(py - cy) / PX_PER_UNIT]
 }
 
+/** No minimum size: a ring is always its song's real length. */
 export function diameterForSeconds(seconds: number): number {
-  return SIZE_K * Math.sqrt(Math.max(seconds, 150)) // floor so a 2-minute song still reads
+  return SIZE_K * Math.sqrt(seconds)
 }

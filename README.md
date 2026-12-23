@@ -3,30 +3,42 @@
 Pick a Phish show, get its setlist back as 3D clay rings, ready to save as a poster or wallpaper.
 Based on the 2/26/2003 Worcester poster (`phish_worcester_1.png`).
 
-## Status: phase 1, look spike
+## Status: phase 2, one full show
 
-A static scene with no data: one ring, then one linked pair, tuned side by side against crops of the poster.
+The whole 2/26/2003 Worcester show, drawn from a local file (`src/show/2003-02-26.json`).
 
 ```sh
 npm install
 npm run dev        # http://localhost:5173
+npm test           # layout, links and color scale
 ```
 
 Every pushed branch is published to `https://djnolan.github.io/phish-rings/<branch>/` (slashes become dashes) by `.github/workflows/pages-preview.yml`. Stopgap until Netlify.
 
-The page shows the poster crop next to the live render. Use **Poster overlay** to fade the crop over the
-render, and the **Tune the look** panel (top right) to adjust shape, clay, light, shadows and paper live.
-Once values look right, copy them into `src/look/tuning.ts`.
+| URL | Shows |
+| --- | --- |
+| `/` | The poster, with a switch for the color scale and the original poster alongside |
+| `/?scale=show` | Colors stretched to this show's debut years |
+| `/?lengths=missing` | The message for a show with a missing song length |
+| `/?view=spike` | Phase 1's tuning page: one ring and one linked pair against poster crops |
 
-Comparison screenshots: start the dev server, then
+![Original, this show's years, 1983 to today](docs/show/compare.jpg)
 
-```sh
-NODE_PATH=$(npm root -g) node scripts/shoot.cjs   # renders docs/spike/render-*.png (export quality)
-python3 scripts/compare.py                        # writes docs/spike/compare-*.jpg
-```
+To refresh the screenshots, start the dev server, then run `NODE_PATH=$(npm root -g) node scripts/shoot-show.cjs`
+(full poster) or `scripts/shoot.cjs` and `python3 scripts/compare.py` (spike crops).
 
-![Ring](docs/spike/compare-ring.jpg)
-![Pair](docs/spike/compare-pair.jpg)
+## How a show becomes a poster (`src/show/`)
+
+| Piece | File | Notes |
+| --- | --- | --- |
+| Show object | `types.ts` | The normalized show the renderer receives. `seconds` is `null` when Phish.in has no length. |
+| Missing lengths | `Poster.tsx` | If any song has no length, the page says so and draws no rings. Lengths are never estimated and have no minimum. |
+| Layout | `layout.ts` | One column per set, encore in the right column above the title. `->` links rings, `>` leaves them nearly touching, a full stop leaves a gap. The sheet grows, keeping its shape, when a show needs more room. |
+| Colors | `colors.ts` | Debut-year ramp sampled from the poster. Fixed (1983 to today) or stretched to the show. |
+
+**Data for 2/26/2003.** Lengths are Phish.in's track durations, rounded to the second. Debut years are each song's first
+performance in Phish.in, ignoring soundchecks (Guyute's 1993 entry is one). Segues and covers follow the spec's Phish.net check.
+Phish.in marks Clone, Drifting and Final Flight as originals, so the API phase should take covers from Phish.net.
 
 ## How the look is built (`src/look/`)
 

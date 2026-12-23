@@ -1,70 +1,46 @@
-import { Leva } from 'leva'
 import { useState } from 'react'
-import { SpikeCanvas, type Quality } from './look/SpikeCanvas'
-import { SCENES } from './look/scenes'
-import { useTuning } from './look/useTuning'
+import { TUNING } from './look/tuning'
+import worcester from './show/2003-02-26.json'
+import type { ScaleMode } from './show/colors'
+import { Poster } from './show/Poster'
+import type { Show } from './show/types'
 
 const params = new URLSearchParams(window.location.search)
-/** ?shot=1 renders only the canvas at a fixed size, for screenshot comparisons. */
-const SHOT = params.has('shot')
+const SHOW = worcester as Show
+/** ?lengths=missing drops one song's length, to see the message a show with missing lengths gets. */
+const show: Show =
+  params.get('lengths') === 'missing'
+    ? { ...SHOW, sets: SHOW.sets.map((set, i) => (i ? set : { ...set, songs: set.songs.map((s, j) => (j ? s : { ...s, seconds: null })) })) }
+    : SHOW
 
 export default function App() {
-  const [sceneId, setSceneId] = useState(params.get('scene') === 'pair' ? 'pair' : 'ring')
-  const [quality, setQuality] = useState<Quality>(params.get('quality') === 'preview' ? 'preview' : 'export')
-  const [overlay, setOverlay] = useState(0)
-  const { tuning, colors } = useTuning()
-  const scene = SCENES.find((s) => s.id === sceneId)!
+  const [scale, setScale] = useState<ScaleMode>(params.get('scale') === 'show' ? 'show' : 'fixed')
+  const [original, setOriginal] = useState(false)
 
-  if (SHOT) {
-    const px = Number(params.get('size') ?? 900)
-    return (
-      <>
-        <Leva hidden />
-        <div className="shot" style={{ width: px, height: px }}>
-          <SpikeCanvas scene={scene} tuning={tuning} colors={colors} quality={quality} />
-        </div>
-      </>
-    )
-  }
+  // ?shot=1 renders only the poster, for screenshots.
+  if (params.has('shot')) return <Poster show={show} scale={scale} tuning={TUNING} quality="preview" />
 
   return (
-    <div className="spike">
-      <Leva collapsed titleBar={{ title: 'Tune the look' }} />
+    <div className="show-page">
       <header>
-        <h1>Phish Rings · look spike</h1>
-        <p>{scene.title}</p>
+        <h1>Phish Rings</h1>
         <div className="controls">
-          {SCENES.map((s) => (
-            <button key={s.id} className={s.id === sceneId ? 'on' : ''} onClick={() => setSceneId(s.id)}>
-              {s.id === 'ring' ? 'One ring' : 'Linked pair'}
-            </button>
-          ))}
-          <span className="sep" />
-          {(['preview', 'export'] as const).map((q) => (
-            <button key={q} className={q === quality ? 'on' : ''} onClick={() => setQuality(q)}>
-              {q === 'preview' ? 'Preview' : 'Export quality'}
-            </button>
-          ))}
+          <span>Debut-year colors</span>
+          <button className={scale === 'fixed' ? 'on' : ''} aria-pressed={scale === 'fixed'} onClick={() => setScale('fixed')}>
+            1983 to today
+          </button>
+          <button className={scale === 'show' ? 'on' : ''} aria-pressed={scale === 'show'} onClick={() => setScale('show')}>
+            This show's years
+          </button>
           <label>
-            Poster overlay
-            <input type="range" min={0} max={1} step={0.01} value={overlay} onChange={(e) => setOverlay(Number(e.target.value))} />
+            <input type="checkbox" checked={original} onChange={(e) => setOriginal(e.target.checked)} />
+            Show the original poster
           </label>
         </div>
       </header>
-      <main>
-        <figure>
-          <div className="panel">
-            <img src={scene.reference} alt="Crop of the 2/26/2003 poster" />
-          </div>
-          <figcaption>Poster crop</figcaption>
-        </figure>
-        <figure>
-          <div className="panel">
-            <SpikeCanvas scene={scene} tuning={tuning} colors={colors} quality={quality} />
-            <img className="overlay" src={scene.reference} alt="" style={{ opacity: overlay }} />
-          </div>
-          <figcaption>Live render</figcaption>
-        </figure>
+      <main className={original ? 'compare' : ''}>
+        <Poster show={show} scale={scale} tuning={TUNING} quality="export" />
+        {original && <img src={`${import.meta.env.BASE_URL}reference/poster.jpg`} alt="The original 2/26/2003 Worcester poster" />}
       </main>
     </div>
   )

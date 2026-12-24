@@ -17,12 +17,11 @@ Every pushed branch is published to `https://djnolan.github.io/phish-rings/<bran
 
 | URL | Shows |
 | --- | --- |
-| `/` | The poster, with a switch for the color scale and the original poster alongside |
-| `/?scale=show` | Colors stretched to this show's debut years |
+| `/` | The poster, with the original alongside if you tick the box |
 | `/?lengths=missing` | The message for a show with a missing song length |
 | `/?view=spike` | Phase 1's tuning page: one ring and one linked pair against poster crops |
 
-![Original, this show's years, 1983 to today](docs/show/compare.jpg)
+![Original and render](docs/show/compare.jpg)
 
 To refresh the screenshots, start the dev server, then run `NODE_PATH=$(npm root -g) node scripts/shoot-show.cjs`
 (full poster) or `scripts/shoot.cjs` and `python3 scripts/compare.py` (spike crops).
@@ -34,7 +33,7 @@ To refresh the screenshots, start the dev server, then run `NODE_PATH=$(npm root
 | Show object | `types.ts` | The normalized show the renderer receives. `seconds` is `null` when Phish.in has no length. |
 | Missing lengths | `Poster.tsx` | If any song has no length, the page says so and draws no rings. Lengths are never estimated and have no minimum. |
 | Layout | `layout.ts` | One column per set, encore in the right column above the title. `->` links rings, `>` leaves them nearly touching, a full stop leaves a gap. The sheet grows, keeping its shape, when a show needs more room. |
-| Colors | `colors.ts` | Debut-year ramp sampled from the poster. Fixed (1983 to today) or stretched to the show. |
+| Colors | `colors.ts` | Debut-year ramp sampled from the poster. Stretched to each show's oldest and newest debuts. |
 
 **Data for 2/26/2003.** Lengths are Phish.in's track durations, rounded to the second. Debut years are each song's first
 performance in Phish.in, ignoring soundchecks (Guyute's 1993 entry is one). Segues and covers follow the spec's Phish.net check.

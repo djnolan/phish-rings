@@ -91,9 +91,8 @@ test('long chains, extra sets and huge jams fit on a larger sheet', () => {
   }
 })
 
-test('color scales', () => {
-  expect(yearRange(show, 'fixed', 2026)).toEqual([1983, 2026])
-  expect(yearRange(show, 'show')).toEqual([1984, 2003])
+test('color scale spans the show', () => {
+  expect(yearRange(show)).toEqual([1984, 2003])
   expect(colorForYear(1984, [1984, 2003])).toBe('#5697c1')
   expect(colorForYear(2003, [1984, 2003])).toBe('#220e1e')
 })

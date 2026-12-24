@@ -3,14 +3,10 @@ import type { Show } from './types'
 /** Oldest to newest, evenly spaced. Sampled from the debut-year bar on the poster. */
 export const WORCESTER_RAMP = ['#5697c1', '#5086bb', '#4b73b8', '#4e5fab', '#5f4da0', '#613393', '#572870', '#4b1c53', '#3b123c', '#2a1127', '#220e1e']
 
-/** 'fixed': 1983 to today, the same for every show. 'show': stretched to the show's oldest and newest debuts. */
-export type ScaleMode = 'fixed' | 'show'
 export type YearRange = [first: number, last: number]
 
-export const FIRST_YEAR = 1983
-
-export function yearRange(show: Show, mode: ScaleMode, thisYear = new Date().getFullYear()): YearRange {
-  if (mode === 'fixed') return [FIRST_YEAR, thisYear]
+/** The show's oldest and newest debuts. Each show uses the whole ramp, so the same color can mean different years on two posters. */
+export function yearRange(show: Show): YearRange {
   const years = show.sets.flatMap((set) => set.songs.map((song) => song.debutYear))
   return [Math.min(...years), Math.max(...years)]
 }

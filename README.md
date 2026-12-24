@@ -45,7 +45,7 @@ Phish.in marks Clone, Drifting and Final Flight as originals, so the API phase s
 | --- | --- | --- |
 | Measurements | `constants.ts` | 139 poster px = 1 world unit. Tube radius 38 px on every ring. |
 | Ring curve | `ringGeometry.ts` | Circle or rounded diamond, low-frequency wobble seeded by song title, a slightly lumpy tube. |
-| 3D tilt | `ringGeometry.ts` | Rings are tipped out of the paper plane, as on the poster. Unlinked rings get a small seeded tilt around a random in-paper axis. |
+| 3D tilt | `ringGeometry.ts` | Rings are tipped out of the paper plane, as on the poster. Unlinked rings get a seeded tilt of about 13 to 39 degrees, to either side of a roughly upright axis. |
 | Interlock | `ringGeometry.ts` | Linked rings tilt around the link direction (the y axis for a vertical chain, jittered per song), partners in opposite directions, so each is over at one crossing and under at the other. The ring that passes through takes most of the tilt; the one it hangs from stays nearly flat and adds a small local wave. Works down a chain of any length (alternate `linkSide`). |
 | Clay | `textures.ts`, `Ring.tsx` | Physical material, procedural tileable crease normal map. |
 | Paper and shadows | `PaperGround.tsx` | Paper grain, violet flecks, vignette. Shadows are projected silhouettes, see below. |

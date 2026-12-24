@@ -56,7 +56,7 @@ export interface LookParams {
 
 export const DEFAULT_LOOK: LookParams = {
   wobble: 0.015,
-  tilt: 0.3,
+  tilt: 0.68,
   linkTilt: 0.6,
   linkAxisJitter: 0.35,
   linkWave: 0.5,
@@ -157,7 +157,7 @@ export function ringOutline(spec: RingSpec, look: LookParams): THREE.Vector2[] {
  * small local over/under wave at each link, then tipped out of the paper plane:
  * - a ring with links tilts by `linkTilt` around its link direction (jittered per song), with
  *   `linkSide` picking the direction so partners lean opposite ways and thread through each other;
- * - a ring with no links gets a small seeded tilt around a random axis, for variation.
+ * - a ring with no links gets a seeded tilt around a roughly upright axis, for variation.
  */
 export function ringCenterline(spec: RingSpec, look: LookParams): THREE.Vector3[] {
   const rand = rng(hashString(spec.seed) ^ 0x9e3779b9)
@@ -195,8 +195,9 @@ export function ringCenterline(spec: RingSpec, look: LookParams): THREE.Vector3[
     axisAngle = linkAxis + (rand() - 0.5) * 2 * look.linkAxisJitter
     tilt = side * look.linkTilt * (spec.linkTiltScale ?? 1) * (0.85 + 0.3 * rand())
   } else {
-    axisAngle = rand() * Math.PI
-    tilt = look.tilt * (0.25 + 0.75 * rand())
+    // Poster circles tilt about 13 to 39 degrees, mostly around an upright-ish axis, to either side.
+    axisAngle = Math.PI / 2 + (rand() - 0.5) * 2
+    tilt = (rand() < 0.5 ? -1 : 1) * look.tilt * (0.35 + 0.65 * rand())
   }
   // A very long song's ring would dip into the paper at full tilt, so big rings tip less.
   const maxTilt = Math.asin(Math.min(1, MAX_RISE / (r * (spec.shape === 'diamond' ? look.diamondScale : 1))))

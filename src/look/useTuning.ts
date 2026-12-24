@@ -13,6 +13,7 @@ export function useTuning(): { tuning: Tuning; colors: Record<string, string> } 
       {
         wobble: { value: t.shape.wobble, min: 0, max: 0.12, step: 0.005 },
         tubeLumps: { value: t.shape.tubeLumps, min: 0, max: 0.12, step: 0.005 },
+        dents: { value: t.shape.dents, min: 0, max: 0.5, step: 0.01 },
         diamondCorner: { value: t.shape.diamondCorner, min: 0.1, max: 0.9, step: 0.01 },
         diamondScale: { value: t.shape.diamondScale, min: 0.7, max: 1.4, step: 0.01 },
         tilt: { value: t.shape.tilt, min: 0, max: 1, step: 0.01 },
@@ -82,6 +83,7 @@ export function useTuning(): { tuning: Tuning; colors: Record<string, string> } 
     shape: {
       wobble: v.wobble,
       tubeLumps: v.tubeLumps,
+      dents: v.dents,
       diamondCorner: v.diamondCorner,
       diamondScale: v.diamondScale,
       tilt: v.tilt,

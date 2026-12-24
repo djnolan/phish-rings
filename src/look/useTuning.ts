@@ -13,6 +13,7 @@ export function useTuning(): { tuning: Tuning; colors: Record<string, string> } 
       {
         wobble: { value: t.shape.wobble, min: 0, max: 0.12, step: 0.005 },
         tubeLumps: { value: t.shape.tubeLumps, min: 0, max: 0.12, step: 0.005 },
+        dents: { value: t.shape.dents, min: 0, max: 0.5, step: 0.01 },
         diamondCorner: { value: t.shape.diamondCorner, min: 0.1, max: 0.9, step: 0.01 },
         diamondScale: { value: t.shape.diamondScale, min: 0.7, max: 1.4, step: 0.01 },
         tilt: { value: t.shape.tilt, min: 0, max: 1, step: 0.01 },
@@ -49,9 +50,11 @@ export function useTuning(): { tuning: Tuning; colors: Record<string, string> } 
     Shadows: folder(
       {
         nearOffset: { value: t.shadows[0].offset, step: 0.01 },
+        nearSpread: { value: t.shadows[0].spread, min: 0, max: 0.05, step: 0.001 },
         nearBlur: { value: t.shadows[0].blur, min: 0, max: 0.6, step: 0.005 },
         nearStrength: { value: t.shadows[0].strength, min: 0, max: 1, step: 0.01 },
         farOffset: { value: t.shadows[1].offset, step: 0.01 },
+        farSpread: { value: t.shadows[1].spread, min: 0, max: 0.05, step: 0.001 },
         farBlur: { value: t.shadows[1].blur, min: 0, max: 0.6, step: 0.005 },
         farStrength: { value: t.shadows[1].strength, min: 0, max: 1, step: 0.01 },
         shadowLift: { value: t.shadowLift, min: 0.5, max: 12, step: 0.1 },
@@ -80,6 +83,7 @@ export function useTuning(): { tuning: Tuning; colors: Record<string, string> } 
     shape: {
       wobble: v.wobble,
       tubeLumps: v.tubeLumps,
+      dents: v.dents,
       diamondCorner: v.diamondCorner,
       diamondScale: v.diamondScale,
       tilt: v.tilt,
@@ -106,8 +110,8 @@ export function useTuning(): { tuning: Tuning; colors: Record<string, string> } 
       exposure: v.exposure,
     },
     shadows: [
-      { offset: v.nearOffset as [number, number], blur: v.nearBlur, strength: v.nearStrength },
-      { offset: v.farOffset as [number, number], blur: v.farBlur, strength: v.farStrength },
+      { offset: v.nearOffset as [number, number], spread: v.nearSpread, blur: v.nearBlur, strength: v.nearStrength },
+      { offset: v.farOffset as [number, number], spread: v.farSpread, blur: v.farBlur, strength: v.farStrength },
     ],
     shadowLift: v.shadowLift,
     paper: {

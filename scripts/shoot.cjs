@@ -17,7 +17,7 @@ const out = process.argv[3] || 'docs/spike'
   })
   page.on('pageerror', (e) => console.log('[pageerror]', e.message))
   for (const scene of ['ring', 'pair']) {
-    await page.goto(`${base}/?shot=1&scene=${scene}&quality=export&size=900`)
+    await page.goto(`${base}/?view=spike&shot=1&scene=${scene}&quality=export&size=900`)
     await page.waitForSelector('canvas')
     await page.waitForTimeout(5000)
     const file = path.join(out, `render-${scene}.png`)

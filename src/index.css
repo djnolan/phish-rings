@@ -111,3 +111,137 @@ figcaption {
 .shot canvas {
   display: block;
 }
+
+/* Show page */
+
+.show-page header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  padding: 16px 24px;
+}
+
+.show-page h1 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.show-page main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 16px 32px;
+}
+
+.show-page main.compare {
+  max-width: 1600px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.show-page main img {
+  width: 100%;
+  display: block;
+}
+
+.poster {
+  position: relative;
+  container-type: inline-size;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.poster-rings {
+  position: absolute;
+  inset: 0;
+}
+
+.poster-text {
+  position: absolute;
+  color: #220e1e;
+}
+
+.poster-text h2 {
+  margin: 0;
+  font-weight: 400;
+  font-size: calc(108 * var(--u));
+  line-height: 0.96;
+  text-transform: uppercase;
+}
+
+.poster-text h2 > * {
+  display: block;
+}
+
+.poster-text h2 strong {
+  font: 400 calc(215 * var(--u)) / 0.86 'Playfair Display', Didot, 'Bodoni MT', Georgia, serif;
+  letter-spacing: -0.03em;
+}
+
+.legend {
+  margin-top: calc(320 * var(--u));
+  font-size: calc(48 * var(--u));
+}
+
+.legend p {
+  display: flex;
+  align-items: center;
+  gap: calc(20 * var(--u));
+  margin: 0 0 calc(70 * var(--u));
+  line-height: 1;
+}
+
+.legend p.debut {
+  margin-bottom: calc(18 * var(--u));
+}
+
+.legend svg {
+  width: calc(100 * var(--u));
+  height: calc(100 * var(--u));
+  fill: none;
+  stroke: #613393;
+  stroke-width: 1.8;
+}
+
+.legend svg.second {
+  margin-left: calc(40 * var(--u));
+}
+
+.ramp {
+  display: flex;
+  width: calc(1100 * var(--u));
+  height: calc(76 * var(--u));
+}
+
+.ramp i {
+  flex: 1;
+  position: relative;
+}
+
+.ramp b {
+  position: absolute;
+  top: calc(100% + 12 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  font: 400 calc(38 * var(--u)) / 1 system-ui, sans-serif;
+}
+
+.no-lengths {
+  padding: 96px 24px;
+  text-align: center;
+  background: var(--paper);
+}
+
+.no-lengths h2 {
+  font-size: 22px;
+  margin: 0 0 8px;
+}
+
+.no-lengths p {
+  margin: 0 auto;
+  max-width: 44ch;
+  color: var(--muted);
+}

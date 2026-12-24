@@ -10,6 +10,11 @@ export const CASTER_LAYER = 1
 export interface ShadowLayer {
   /** Where the shadow of a ring's centerline lands, relative to the ring, in world units. */
   offset: [number, number]
+  /**
+   * How much the offset grows per world unit away from the sheet's center, as if from a nearby light:
+   * rings higher up throw the shadow further up, rings to the right further right. 0 = same everywhere.
+   */
+  spread: number
   /** Gaussian blur sigma in world units. */
   blur: number
   /** 0..1: how much this shadow darkens the paper. */
@@ -36,8 +41,8 @@ export interface PaperGroundProps {
   shadows: ShadowLayer[]
   paper: PaperLook
   /**
-   * Apparent height of the rings above the paper, as the lights see it. The poster's shadows are
-   * about as thick as the tubes, which means the rings float high relative to their thickness.
+   * Height of the rings above the paper, as the lights see it. The lower it is, the more a ring's
+   * tilt shows in its shadows: one shadow narrows while the opposite one widens.
    */
   lift: number
   /** Shadow render-target texels per world unit. Higher for export. */
@@ -46,11 +51,12 @@ export interface PaperGroundProps {
 
 const shearVert = /* glsl */ `
   uniform vec2 uOffset;  // shadow offset for a point on the ring centerline
+  uniform float uSpread; // offset growth per unit from the sheet center
   uniform float uHover;  // centerline height in the scene
   uniform float uLift;   // how high the light 'sees' the rings floating above the paper
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
-    wp.xy += uOffset * (1.0 + (wp.z - uHover) / uLift);
+    wp.xy += (uOffset + wp.xy * uSpread) * (1.0 + (wp.z - uHover) / uLift);
     wp.z = 0.0;
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
@@ -128,11 +134,13 @@ const groundFrag = /* glsl */ `
  * That gives exact control over offset, softness and tone, costs the same in preview and
  * export, and matches the flat, even shadows on the poster.
  */
-export function PaperGround({ bounds, poster, shadows, paper, lift, texelsPerUnit = 160 }: PaperGroundProps) {
-  const { gl, scene } = useThree()
+export function PaperGround({ bounds, poster, shadows, paper, lift, texelsPerUnit: wantedTexels = 160 }: PaperGroundProps) {
+  const { gl, scene, invalidate } = useThree()
   const [minX, minY, w, h] = bounds
-  const texW = Math.min(4096, Math.round(w * texelsPerUnit))
-  const texH = Math.min(4096, Math.round(h * texelsPerUnit))
+  // Cap both sides together, so a full sheet keeps square texels and the blur keeps its width.
+  const texelsPerUnit = Math.min(wantedTexels, 4096 / Math.max(w, h))
+  const texW = Math.round(w * texelsPerUnit)
+  const texH = Math.round(h * texelsPerUnit)
 
   const res = useMemo(() => {
     const mk = () =>
@@ -141,7 +149,7 @@ export function PaperGround({ bounds, poster, shadows, paper, lift, texelsPerUni
     cam.position.set(0, 0, 50)
     cam.layers.set(CASTER_LAYER)
     cam.updateProjectionMatrix()
-    const shear = new THREE.ShaderMaterial({ vertexShader: shearVert, fragmentShader: shearFrag, uniforms: { uOffset: { value: new THREE.Vector2() }, uHover: { value: HOVER }, uLift: { value: 4 } }, side: THREE.DoubleSide })
+    const shear = new THREE.ShaderMaterial({ vertexShader: shearVert, fragmentShader: shearFrag, uniforms: { uOffset: { value: new THREE.Vector2() }, uSpread: { value: 0 }, uHover: { value: HOVER }, uLift: { value: 4 } }, side: THREE.DoubleSide })
     const blur = new THREE.ShaderMaterial({
       vertexShader: quadVert,
       fragmentShader: blurFrag,
@@ -193,6 +201,9 @@ export function PaperGround({ bounds, poster, shadows, paper, lift, texelsPerUni
     [res],
   )
 
+  // The canvas only draws on demand, and these props reach the screen through useFrame.
+  useEffect(() => invalidate(), [invalidate, bounds, poster, shadows, paper, lift, texelsPerUnit])
+
   useFrame(() => {
     const prevTarget = gl.getRenderTarget()
     const prevOverride = scene.overrideMaterial
@@ -207,6 +218,7 @@ export function PaperGround({ bounds, poster, shadows, paper, lift, texelsPerUni
     shadows.slice(0, 2).forEach((layer, i) => {
       const { a, b } = res.layers[i]
       res.shear.uniforms.uOffset.value.set(layer.offset[0], layer.offset[1])
+      res.shear.uniforms.uSpread.value = layer.spread
       res.shear.uniforms.uLift.value = lift
       scene.overrideMaterial = res.shear
       gl.setRenderTarget(a)

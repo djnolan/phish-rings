@@ -51,10 +51,10 @@ export const TUNING: Tuning = {
     exposure: 1,
   },
   shadows: [
-    { offset: [-0.36, -0.47], blur: 0.025, strength: 1 },
-    { offset: [1.45, 0.6], blur: 0.05, strength: 0.85 },
+    { offset: [-0.62, -0.6], spread: 0, blur: 0.025, strength: 0.85 },
+    { offset: [1.55, 0.8], spread: 0.015, blur: 0.05, strength: 0.38 },
   ],
-  shadowLift: 4,
+  shadowLift: 1.8,
   paper: {
     color: [0.915, 0.945, 0.965],
     shadowTint: [0.87, 0.885, 0.91],

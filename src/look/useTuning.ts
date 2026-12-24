@@ -49,9 +49,11 @@ export function useTuning(): { tuning: Tuning; colors: Record<string, string> } 
     Shadows: folder(
       {
         nearOffset: { value: t.shadows[0].offset, step: 0.01 },
+        nearSpread: { value: t.shadows[0].spread, min: 0, max: 0.05, step: 0.001 },
         nearBlur: { value: t.shadows[0].blur, min: 0, max: 0.6, step: 0.005 },
         nearStrength: { value: t.shadows[0].strength, min: 0, max: 1, step: 0.01 },
         farOffset: { value: t.shadows[1].offset, step: 0.01 },
+        farSpread: { value: t.shadows[1].spread, min: 0, max: 0.05, step: 0.001 },
         farBlur: { value: t.shadows[1].blur, min: 0, max: 0.6, step: 0.005 },
         farStrength: { value: t.shadows[1].strength, min: 0, max: 1, step: 0.01 },
         shadowLift: { value: t.shadowLift, min: 0.5, max: 12, step: 0.1 },
@@ -106,8 +108,8 @@ export function useTuning(): { tuning: Tuning; colors: Record<string, string> } 
       exposure: v.exposure,
     },
     shadows: [
-      { offset: v.nearOffset as [number, number], blur: v.nearBlur, strength: v.nearStrength },
-      { offset: v.farOffset as [number, number], blur: v.farBlur, strength: v.farStrength },
+      { offset: v.nearOffset as [number, number], spread: v.nearSpread, blur: v.nearBlur, strength: v.nearStrength },
+      { offset: v.farOffset as [number, number], spread: v.farSpread, blur: v.farBlur, strength: v.farStrength },
     ],
     shadowLift: v.shadowLift,
     paper: {

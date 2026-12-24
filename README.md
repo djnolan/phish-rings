@@ -66,4 +66,6 @@ preview and export. A regular shadow map from the key light still handles ring-o
   Frankenstein's and Ya Mar's diagonals are equal length but cross at 71 and 63 degrees (a square tilted around a side),
   while Loving Cup and Drifting have perpendicular diagonals with one shortened (tilted around a diagonal).
 - **Tube thickness is constant**: ~76 px on every ring.
-- **Shadow offsets vary across the sheet**, as if from a nearby light. The spike uses one average direction per shadow.
+- **Shadows vary with each ring's tilt.** Where the far shadow is narrow (Stash), the near one is wide, and the other way round
+  (Roggae). That fits rings about 1.8 units above the paper (`shadowLift`). The far shadow also points further up near the top of
+  the sheet, as if from a nearby light (`spread`). Average offsets: near (-0.62, -0.6), far (1.55, 0.8) units.

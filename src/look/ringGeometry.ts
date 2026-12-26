@@ -49,6 +49,8 @@ export interface LookParams {
   linkSpread: number
   /** Diamond corner radius as a fraction of the half side. */
   diamondCorner: number
+  /** Smallest corner radius of a linked diamond, in world units, so its neighbor's tube fits inside the corner. */
+  linkCorner: number
   /** Diamond tip-to-tip diagonal relative to a circle's diameter for the same length. */
   diamondScale: number
   /** Random tube thickness variation, as a fraction of tube radius. */
@@ -60,11 +62,12 @@ export interface LookParams {
 export const DEFAULT_LOOK: LookParams = {
   wobble: 0.025,
   tilt: 0.68,
-  linkTilt: 0.6,
-  linkAxisJitter: 0.35,
-  linkWave: 0.5,
+  linkTilt: 0.7,
+  linkAxisJitter: 0.25,
+  linkWave: 1,
   linkSpread: 0.75,
   diamondCorner: 0.22,
+  linkCorner: 0.3,
   diamondScale: 1.15,
   tubeLumps: 0.035,
   dents: 0.09,
@@ -73,12 +76,15 @@ export const DEFAULT_LOOK: LookParams = {
 const SAMPLES = 240
 
 /** Points around a rounded square standing on its point, evenly spaced by arc length, starting at the right tip, counter-clockwise. */
-function roundedDiamond(halfDiag: number, cornerFrac: number, n: number): THREE.Vector2[] {
+function roundedDiamond(halfDiag: number, cornerFrac: number, minCorner: number, n: number): THREE.Vector2[] {
   // Rounded square with half side s and corner radius c, rotated 45 degrees.
   // Tip distance from center = s*sqrt2 - c*(sqrt2 - 1).
-  const k = Math.SQRT2 - cornerFrac * (Math.SQRT2 - 1)
-  const s = halfDiag / k
-  const c = cornerFrac * s
+  let s = halfDiag / (Math.SQRT2 - cornerFrac * (Math.SQRT2 - 1))
+  let c = cornerFrac * s
+  if (c < minCorner) {
+    c = Math.min(minCorner, halfDiag * 0.6) // still a diamond, however small
+    s = (halfDiag + c * (Math.SQRT2 - 1)) / Math.SQRT2
+  }
   const inner = s - c
   // Build the path in the axis-aligned frame, then rotate by 45 degrees.
   const straight = 2 * inner
@@ -138,7 +144,7 @@ export function ringOutline(spec: RingSpec, look: LookParams): THREE.Vector2[] {
           const a = (i / SAMPLES) * Math.PI * 2
           return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)
         })
-      : roundedDiamond(r * look.diamondScale, look.diamondCorner, SAMPLES)
+      : roundedDiamond(r * look.diamondScale, look.diamondCorner, spec.links?.length ? look.linkCorner : 0, SAMPLES)
 
   // Low-frequency radial wobble, seeded per song: a slight egg, a slight lean, never a perfect shape.
   const harmonics = [2, 3, 4].map((n) => ({
@@ -211,6 +217,36 @@ export function ringCenterline(spec: RingSpec, look: LookParams): THREE.Vector3[
   const axis = new THREE.Vector3(Math.cos(axisAngle), Math.sin(axisAngle), 0)
   const q = new THREE.Quaternion().setFromAxisAngle(axis, -tilt)
   return flat.map((p) => p.applyQuaternion(q))
+}
+
+/** Gap to leave between the tubes of two linked rings, in world units. */
+const LINK_GAP = 0.02
+
+/** Closest approach of two rings' tube surfaces, with `lower` shifted up by `dy`. Negative means they cut into each other. */
+function tubeGap(upper: THREE.Vector3[], lower: THREE.Vector3[], dy: number): number {
+  let min = Infinity
+  for (const p of upper) {
+    for (const q of lower) min = Math.min(min, (p.x - q.x) ** 2 + (p.y - q.y - dy) ** 2 + (p.z - q.z) ** 2)
+  }
+  return Math.sqrt(min) - 2 * TUBE_RADIUS
+}
+
+/**
+ * How far the lower ring's top reaches above the upper ring's bottom (centerlines, world units):
+ * the least, from `min` up, that lets the two tubes pass without cutting into each other.
+ * A ring linked at both ends must also keep its two neighbors apart inside it, which caps the overlap.
+ */
+export function linkOverlapFor(upper: RingSpec, lower: RingSpec, look: LookParams, min: number): number {
+  const a = ringCenterline(upper, look)
+  const b = ringCenterline(lower, look)
+  const ea = outlineExtent(upper, look)
+  const eb = outlineExtent(lower, look)
+  const room = (spec: RingSpec, e: Extent) => ((spec.links?.length ?? 0) > 1 ? (e.maxY - e.minY - 2 * TUBE_RADIUS) / 2 : Infinity)
+  const max = Math.max(min, Math.min(1.1, room(upper, ea), room(lower, eb)))
+  for (let overlap = min; overlap < max; overlap += 0.02) {
+    if (tubeGap(a, b, ea.minY + overlap - eb.maxY) >= LINK_GAP) return overlap
+  }
+  return max
 }
 
 /** The tube's first and last rows (and columns) are the same points: share their normals so no crease shows. */

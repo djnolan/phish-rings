@@ -1,5 +1,5 @@
 import { diameterForSeconds, posterToWorld } from './constants'
-import { outlineExtent, type LookParams, type RingSpec } from './ringGeometry'
+import { linkOverlapFor, outlineExtent, type LookParams, type RingSpec } from './ringGeometry'
 
 export const POSTER_SIZE: [number, number] = [3900, 5700]
 
@@ -59,10 +59,10 @@ export const SCENES: SpikeScene[] = [
         links: [{ angle: Math.PI / 2 }],
         linkSide: -1,
       }
-      // Hang the diamond so its top tip sits `overlap` inside the circle's bottom.
+      // Hang the diamond with its top tip inside the circle's bottom, far enough to clear it.
       const aExt = outlineExtent(a, look)
       const bExt = outlineExtent(b0, look)
-      const b: RingSpec = { ...b0, center: [ax, ay + aExt.minY + overlap - bExt.maxY] }
+      const b: RingSpec = { ...b0, center: [ax, ay + aExt.minY + linkOverlapFor(a, b0, look, overlap) - bExt.maxY] }
       return [
         { label: `Prince Caspian ${fmt(428)}`, colorKey: 'caspian', spec: a },
         { label: `Frankenstein ${fmt(310)}`, colorKey: 'frankenstein', spec: b },

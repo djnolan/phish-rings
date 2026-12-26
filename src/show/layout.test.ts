@@ -48,8 +48,8 @@ function checkNeighbors(s: TimedShow) {
     if (a.set !== b.set) continue
     const name = `${a.song.title} / ${b.song.title}`
     expect(linking(a.spec, b.spec), name).toBe(a.song.segueNext === 'true' ? 1 : 0)
-    // Linked tubes press into each other a little at the crossing (as in the approved spike pair), so only check the rest.
-    if (a.song.segueNext !== 'true') expect(clearance(a.spec, b.spec), name).toBeGreaterThan(0)
+    // Tolerance: a tiny linked ring has barely enough room inside for both neighbors' tubes.
+    expect(clearance(a.spec, b.spec), name).toBeGreaterThan(a.song.segueNext === 'true' ? -0.1 : 0)
   }
 }
 

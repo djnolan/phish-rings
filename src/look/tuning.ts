@@ -5,7 +5,7 @@ import { DEFAULT_LOOK, type LookParams } from './ringGeometry'
 /** Everything the look spike tunes, with the values that matched the poster crop. */
 export interface Tuning {
   shape: LookParams
-  /** How far a linked ring's tip reaches inside its partner, in world units. */
+  /** Least a linked ring's tip reaches inside its partner, in world units. Links that would cut into each other open up further. */
   linkOverlap: number
   clay: ClayLook
   light: {
@@ -33,7 +33,7 @@ export const COLORS: Record<string, string> = {
 
 export const TUNING: Tuning = {
   shape: DEFAULT_LOOK,
-  linkOverlap: 0.46,
+  linkOverlap: 0.5,
   clay: {
     roughness: 0.5,
     sheen: 0.3,

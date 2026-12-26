@@ -1,5 +1,5 @@
 import { diameterForSeconds, PX_PER_UNIT, TUBE_RADIUS } from '../look/constants'
-import { outlineExtent, type LookParams, type RingSpec } from '../look/ringGeometry'
+import { linkOverlapFor, outlineExtent, type LookParams, type RingSpec } from '../look/ringGeometry'
 import type { TimedShow, TimedSong } from './types'
 
 // Layout works in poster px (x right, y down from the sheet's top left), measured from the
@@ -80,12 +80,14 @@ export function layoutShow(show: TimedShow, look: LookParams, linkOverlap: numbe
   ].map(({ set, column }) => {
     let edge = TOP // where the next ring's outer edge goes
     let halfWidth = 0
-    const rings = specsForSet(set.songs).map((spec, i) => {
+    const specs = specsForSet(set.songs)
+    const rings = specs.map((spec, i) => {
       const e = outlineExtent(spec, look)
       const y = edge + tube + e.maxY * PX_PER_UNIT
       const bottom = y - e.minY * PX_PER_UNIT + tube
       const segue = set.songs[i].segueNext
-      edge = bottom + (segue === 'true' ? -(linkOverlap * PX_PER_UNIT + 2 * tube) : segue === 'soft' ? SOFT_GAP : GAP)
+      const linked = segue === 'true' && i < specs.length - 1
+      edge = bottom + (linked ? -(linkOverlapFor(spec, specs[i + 1], look, linkOverlap) * PX_PER_UNIT + 2 * tube) : segue === 'soft' ? SOFT_GAP : GAP)
       halfWidth = Math.max(halfWidth, tube + PX_PER_UNIT * Math.max(-e.minX, e.maxX))
       return { song: set.songs[i], spec, y, bottom }
     })

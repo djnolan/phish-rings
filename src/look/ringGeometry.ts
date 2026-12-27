@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { HOVER, TUBE_RADIUS } from './constants'
+import { HOVER, MAX_RISE, TUBE_RADIUS } from './constants'
+import { makeDents } from './dents'
 import { hashString, rng } from './random'
 
 export type RingShape = 'circle' | 'diamond'
@@ -48,33 +49,42 @@ export interface LookParams {
   linkSpread: number
   /** Diamond corner radius as a fraction of the half side. */
   diamondCorner: number
+  /** Smallest corner radius of a linked diamond, in world units, so its neighbor's tube fits inside the corner. */
+  linkCorner: number
   /** Diamond tip-to-tip diagonal relative to a circle's diameter for the same length. */
   diamondScale: number
   /** Random tube thickness variation, as a fraction of tube radius. */
   tubeLumps: number
+  /** How far the clay's dents push the surface in and out, as a fraction of tube radius. 0 = off. */
+  dents: number
 }
 
 export const DEFAULT_LOOK: LookParams = {
-  wobble: 0.015,
-  tilt: 0.3,
-  linkTilt: 0.6,
-  linkAxisJitter: 0.35,
-  linkWave: 0.5,
+  wobble: 0.025,
+  tilt: 0.68,
+  linkTilt: 0.7,
+  linkAxisJitter: 0.25,
+  linkWave: 1,
   linkSpread: 0.75,
   diamondCorner: 0.22,
+  linkCorner: 0.3,
   diamondScale: 1.15,
   tubeLumps: 0.035,
+  dents: 0.09,
 }
 
 const SAMPLES = 240
 
 /** Points around a rounded square standing on its point, evenly spaced by arc length, starting at the right tip, counter-clockwise. */
-function roundedDiamond(halfDiag: number, cornerFrac: number, n: number): THREE.Vector2[] {
+function roundedDiamond(halfDiag: number, cornerFrac: number, minCorner: number, n: number): THREE.Vector2[] {
   // Rounded square with half side s and corner radius c, rotated 45 degrees.
   // Tip distance from center = s*sqrt2 - c*(sqrt2 - 1).
-  const k = Math.SQRT2 - cornerFrac * (Math.SQRT2 - 1)
-  const s = halfDiag / k
-  const c = cornerFrac * s
+  let s = halfDiag / (Math.SQRT2 - cornerFrac * (Math.SQRT2 - 1))
+  let c = cornerFrac * s
+  if (c < minCorner) {
+    c = Math.min(minCorner, halfDiag * 0.6) // still a diamond, however small
+    s = (halfDiag + c * (Math.SQRT2 - 1)) / Math.SQRT2
+  }
   const inner = s - c
   // Build the path in the axis-aligned frame, then rotate by 45 degrees.
   const straight = 2 * inner
@@ -134,7 +144,7 @@ export function ringOutline(spec: RingSpec, look: LookParams): THREE.Vector2[] {
           const a = (i / SAMPLES) * Math.PI * 2
           return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)
         })
-      : roundedDiamond(r * look.diamondScale, look.diamondCorner, SAMPLES)
+      : roundedDiamond(r * look.diamondScale, look.diamondCorner, spec.links?.length ? look.linkCorner : 0, SAMPLES)
 
   // Low-frequency radial wobble, seeded per song: a slight egg, a slight lean, never a perfect shape.
   const harmonics = [2, 3, 4].map((n) => ({
@@ -157,7 +167,7 @@ export function ringOutline(spec: RingSpec, look: LookParams): THREE.Vector2[] {
  * small local over/under wave at each link, then tipped out of the paper plane:
  * - a ring with links tilts by `linkTilt` around its link direction (jittered per song), with
  *   `linkSide` picking the direction so partners lean opposite ways and thread through each other;
- * - a ring with no links gets a small seeded tilt around a random axis, for variation.
+ * - a ring with no links gets a seeded tilt around a roughly upright axis, for variation.
  */
 export function ringCenterline(spec: RingSpec, look: LookParams): THREE.Vector3[] {
   const rand = rng(hashString(spec.seed) ^ 0x9e3779b9)
@@ -195,14 +205,62 @@ export function ringCenterline(spec: RingSpec, look: LookParams): THREE.Vector3[
     axisAngle = linkAxis + (rand() - 0.5) * 2 * look.linkAxisJitter
     tilt = side * look.linkTilt * (spec.linkTiltScale ?? 1) * (0.85 + 0.3 * rand())
   } else {
-    axisAngle = rand() * Math.PI
-    tilt = look.tilt * (0.25 + 0.75 * rand())
+    // Poster circles tilt about 13 to 39 degrees, mostly around an upright-ish axis, to either side.
+    axisAngle = Math.PI / 2 + (rand() - 0.5) * 2
+    tilt = (rand() < 0.5 ? -1 : 1) * look.tilt * (0.35 + 0.65 * rand())
   }
+  // A very long song's ring would dip into the paper at full tilt, so big rings tip less.
+  const maxTilt = Math.asin(Math.min(1, MAX_RISE / (r * (spec.shape === 'diamond' ? look.diamondScale : 1))))
+  tilt = THREE.MathUtils.clamp(tilt, -maxTilt, maxTilt)
   // Rotating by +tilt around an in-plane axis lifts the side to the axis' right (clockwise from it).
   // With a vertical axis and side = +1: left side (x < 0) goes down, right side goes up.
   const axis = new THREE.Vector3(Math.cos(axisAngle), Math.sin(axisAngle), 0)
   const q = new THREE.Quaternion().setFromAxisAngle(axis, -tilt)
   return flat.map((p) => p.applyQuaternion(q))
+}
+
+/** Gap to leave between the tubes of two linked rings, in world units. */
+const LINK_GAP = 0.02
+
+/** Closest approach of two rings' tube surfaces, with `lower` shifted up by `dy`. Negative means they cut into each other. */
+function tubeGap(upper: THREE.Vector3[], lower: THREE.Vector3[], dy: number): number {
+  let min = Infinity
+  for (const p of upper) {
+    for (const q of lower) min = Math.min(min, (p.x - q.x) ** 2 + (p.y - q.y - dy) ** 2 + (p.z - q.z) ** 2)
+  }
+  return Math.sqrt(min) - 2 * TUBE_RADIUS
+}
+
+/**
+ * How far the lower ring's top reaches above the upper ring's bottom (centerlines, world units):
+ * the least, from `min` up, that lets the two tubes pass without cutting into each other.
+ * A ring linked at both ends must also keep its two neighbors apart inside it, which caps the overlap.
+ */
+export function linkOverlapFor(upper: RingSpec, lower: RingSpec, look: LookParams, min: number): number {
+  const a = ringCenterline(upper, look)
+  const b = ringCenterline(lower, look)
+  const ea = outlineExtent(upper, look)
+  const eb = outlineExtent(lower, look)
+  const room = (spec: RingSpec, e: Extent) => ((spec.links?.length ?? 0) > 1 ? (e.maxY - e.minY - 2 * TUBE_RADIUS) / 2 : Infinity)
+  const max = Math.max(min, Math.min(1.1, room(upper, ea), room(lower, eb)))
+  for (let overlap = min; overlap < max; overlap += 0.02) {
+    if (tubeGap(a, b, ea.minY + overlap - eb.maxY) >= LINK_GAP) return overlap
+  }
+  return max
+}
+
+/** The tube's first and last rows (and columns) are the same points: share their normals so no crease shows. */
+function weldSeams(normal: THREE.BufferAttribute, tubular: number, radial: number) {
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const weld = (i: number, j: number) => {
+    a.fromBufferAttribute(normal, i).add(b.fromBufferAttribute(normal, j)).normalize()
+    normal.setXYZ(i, a.x, a.y, a.z)
+    normal.setXYZ(j, a.x, a.y, a.z)
+  }
+  const row = radial + 1
+  for (let i = 0; i <= tubular; i++) weld(i * row, i * row + radial)
+  for (let j = 0; j <= radial; j++) weld(j, tubular * row + j)
 }
 
 /** Build the clay tube around the tilted centerline. */
@@ -217,6 +275,7 @@ export function buildRingGeometry(spec: RingSpec, look: LookParams): THREE.TubeG
   // Lumpy tube: vary thickness slowly along the ring, like a hand-rolled coil.
   const lumpScale = spec.shape === 'diamond' ? 0.3 : 1 // lumps on straight sides read as wavy edges
   const lumps = [3, 5, 8].map((n) => ({ n, amp: lumpScale * look.tubeLumps * (0.4 + rand() * 0.8), ph: rand() * Math.PI * 2 }))
+  const dent = makeDents(hashString(spec.seed) ^ 0x2c1b3c6d, curve.getLength())
   const pos = geo.attributes.position as THREE.BufferAttribute
   const center = new THREE.Vector3()
   const v = new THREE.Vector3()
@@ -227,22 +286,31 @@ export function buildRingGeometry(spec: RingSpec, look: LookParams): THREE.TubeG
     for (const l of lumps) f += l.amp * Math.sin(l.n * u * Math.PI * 2 + l.ph)
     for (let j = 0; j <= radial; j++) {
       const idx = i * (radial + 1) + j
-      v.fromBufferAttribute(pos, idx).sub(center).multiplyScalar(f).add(center)
+      const d = look.dents * dent(u % 1, (j / radial) % 1)
+      v.fromBufferAttribute(pos, idx).sub(center).multiplyScalar(f + d).add(center)
       pos.setXYZ(idx, v.x, v.y, v.z)
     }
   }
-  // Keep TubeGeometry's own normals: the lumps are gentle, and recomputing would crease the seam.
+  geo.computeVertexNormals()
+  weldSeams(geo.attributes.normal as THREE.BufferAttribute, tubular, radial)
   return geo
 }
 
-/** Extent of a ring's centerline along y as seen from above, after wobble and tilt (relative to center). */
-export function outlineYExtent(spec: RingSpec, look: LookParams): { minY: number; maxY: number } {
-  const o = ringCenterline({ ...spec, center: [0, 0] }, look)
-  let minY = Infinity
-  let maxY = -Infinity
-  for (const p of o) {
-    minY = Math.min(minY, p.y)
-    maxY = Math.max(maxY, p.y)
+export interface Extent {
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+}
+
+/** Extent of a ring's centerline as seen from above, after wobble and tilt (relative to its center). */
+export function outlineExtent(spec: RingSpec, look: LookParams): Extent {
+  const e: Extent = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }
+  for (const p of ringCenterline(spec, look)) {
+    e.minX = Math.min(e.minX, p.x)
+    e.maxX = Math.max(e.maxX, p.x)
+    e.minY = Math.min(e.minY, p.y)
+    e.maxY = Math.max(e.maxY, p.y)
   }
-  return { minY, maxY }
+  return e
 }

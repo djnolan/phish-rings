@@ -3,9 +3,9 @@
 Pick a Phish show, get its setlist back as 3D clay rings, ready to save as a poster or wallpaper.
 Based on the 2/26/2003 Worcester poster (`phish_worcester_1.png`).
 
-## Status: phase 2, one full show
+## Status: phase 4, any show by date
 
-The whole 2/26/2003 Worcester show, drawn from a local file (`src/show/2003-02-26.json`).
+Pick a date and the app draws that show from `/api/show/:date`. The date entry and messages are plain stand-ins until the design phase.
 
 ```sh
 npm install
@@ -13,12 +13,16 @@ npm run dev        # http://localhost:5173
 npm test           # layout, links, color scale and the show API
 ```
 
-Every pushed branch is published to `https://djnolan.github.io/phish-rings/<branch>/` (slashes become dashes) by `.github/workflows/pages-preview.yml`. Stopgap until Netlify.
+`npm run dev` and `npm run preview` get shows from the live site's API, so they need no key.
+
+Every pushed branch is published to `https://djnolan.github.io/phish-rings/<branch>/` (slashes become dashes) by `.github/workflows/pages-preview.yml`. Stopgap from before Netlify:
+those copies have no show API, so use the Netlify preview on each pull request instead.
 
 | URL | Shows |
 | --- | --- |
-| `/` | The poster, with the original alongside if you tick the box |
-| `/?lengths=missing` | The message for a show with a missing song length |
+| `/` | The 2/26/2003 poster, with the original alongside if you tick the box |
+| `/?date=1997-11-22` | Any other show |
+| `/?date=1999-12-31` | The message for a show with a missing song length |
 | `/?view=spike` | Phase 1's tuning page: one ring and one linked pair against poster crops |
 
 ![Original and render](docs/show/compare.jpg)
@@ -31,6 +35,7 @@ To refresh the screenshots, start the dev server, then run `NODE_PATH=$(npm root
 | Piece | File | Notes |
 | --- | --- | --- |
 | Show object | `types.ts` | The normalized show the renderer receives. `seconds` is `null` when Phish.in has no length. |
+| Loading | `loadShow.ts`, `useShow.ts` | Fetches the show for the date in the URL. A date without a show and an outage get different messages. |
 | Missing lengths | `Poster.tsx` | If any song has no length, the page says so and draws no rings. Lengths are never estimated and have no minimum. |
 | Layout | `layout.ts` | One column per set, encore in the right column above the title. `->` links rings, `>` leaves them nearly touching, a full stop leaves a gap. The sheet grows, keeping its shape, when a show needs more room. |
 | Colors | `colors.ts` | Debut-year ramp sampled from the poster. Stretched to each show's oldest and newest debuts. |
@@ -41,7 +46,7 @@ Phish.in marks Clone, Drifting and Final Flight as originals, so covers come fro
 
 ## Shows by date: `/api/show/:date`
 
-A Netlify function that returns the show object in `src/show/types.ts` for any date. The app doesn't use it yet.
+A Netlify function that returns the show object in `src/show/types.ts` for any date.
 It needs the Phish.net key in the `PHISHNET_API_KEY` environment variable. To run it locally: `npx netlify-cli dev`.
 
 | Piece | File | Notes |

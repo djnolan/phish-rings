@@ -3,6 +3,7 @@ import type { Quality } from '../look/Studio'
 import type { Tuning } from '../look/tuning'
 import { colorForYear, yearRange, type YearRange } from './colors'
 import { layoutShow } from './layout'
+import { Message } from './Message'
 import { ShowCanvas } from './ShowCanvas'
 import { hasAllLengths, type Show, type TimedShow } from './types'
 
@@ -10,10 +11,9 @@ import { hasAllLengths, type Show, type TimedShow } from './types'
 export function Poster({ show, ...rest }: { show: Show; tuning: Tuning; quality: Quality }) {
   if (!hasAllLengths(show)) {
     return (
-      <div className="no-lengths" role="status">
-        <h2>Song lengths aren't available for this show</h2>
-        <p>Each ring is sized by how long the song was played, so this show can't be drawn without them.</p>
-      </div>
+      <Message title="Song lengths aren't available for this show">
+        Each ring is sized by how long the song was played, so this show can't be drawn without them.
+      </Message>
     )
   }
   return <TimedPoster show={show} {...rest} />

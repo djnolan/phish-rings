@@ -10,7 +10,7 @@ The whole 2/26/2003 Worcester show, drawn from a local file (`src/show/2003-02-2
 ```sh
 npm install
 npm run dev        # http://localhost:5173
-npm test           # layout, links and color scale
+npm test           # layout, links, color scale and the show API
 ```
 
 Every pushed branch is published to `https://djnolan.github.io/phish-rings/<branch>/` (slashes become dashes) by `.github/workflows/pages-preview.yml`. Stopgap until Netlify.
@@ -37,7 +37,36 @@ To refresh the screenshots, start the dev server, then run `NODE_PATH=$(npm root
 
 **Data for 2/26/2003.** Lengths are Phish.in's track durations, rounded to the second. Debut years are each song's first
 performance in Phish.in, ignoring soundchecks (Guyute's 1993 entry is one). Segues and covers follow the spec's Phish.net check.
-Phish.in marks Clone, Drifting and Final Flight as originals, so the API phase should take covers from Phish.net.
+Phish.in marks Clone, Drifting and Final Flight as originals, so covers come from Phish.net.
+
+## Shows by date: `/api/show/:date`
+
+A Netlify function that returns the show object in `src/show/types.ts` for any date. The app doesn't use it yet.
+It needs the Phish.net key in the `PHISHNET_API_KEY` environment variable. To run it locally: `npx netlify-cli dev`.
+
+| Piece | File | Notes |
+| --- | --- | --- |
+| Endpoint | `netlify/functions/show.mts`, `server/showResponse.ts` | Shows are cached for a day (10 minutes for the first two weeks after a show), Phish.net's song list for a day. |
+| API calls | `server/sources.ts` | An outage at either API is an error, never a show with missing lengths. |
+| Joining | `server/buildShow.ts` | Sets, segues, covers and debut years from Phish.net. A one-off song missing from Phish.net's song list counts as a cover that debuted that night. |
+| Lengths | `server/lengths.ts` | Matches setlist to Phish.in tracks by title, in play order. |
+
+`seconds` is `null` when Phish.in has no audio for a song, its recording is cut, or several songs share one track
+(usually `HYHU > Bike > HYHU` and the like). Errors look like `{ "error": { "code", "message" } }`, with code
+`bad_date` (400), `no_show` (404), `source_unavailable` (502) or `not_configured` (500).
+
+**How often lengths are missing** (all Phish shows with a setlist on Phish.net, Dec 27 2026):
+
+| Years | Shows | Every length known |
+| --- | --- | --- |
+| 1983-89 | 185 | 43 (23%) |
+| 1990-92 | 370 | 143 (39%) |
+| 1993-99 | 593 | 393 (66%) |
+| 2000-09 | 166 | 151 (91%) |
+| 2010-26 | 655 | 596 (91%) |
+| All | 1969 | 1326 (67%) |
+
+In 364 of the 643 incomplete shows, the only gaps are songs that share a track.
 
 ## How the look is built (`src/look/`)
 

@@ -36,8 +36,9 @@ To refresh the screenshots, start the dev server, then run `NODE_PATH=$(npm root
 | --- | --- | --- |
 | Show object | `types.ts` | The normalized show the renderer receives. `seconds` is `null` when Phish.in has no length. |
 | Loading | `loadShow.ts`, `useShow.ts` | Fetches the show for the date in the URL. A date without a show and an outage get different messages. |
-| Missing lengths | `Poster.tsx` | If any song has no length, the page says so and draws no rings. Lengths are never estimated and have no minimum. |
-| Layout | `layout.ts` | One column per set, encore in the right column above the title. `->` links rings, `>` leaves them nearly touching, a full stop leaves a gap. The sheet grows, keeping its shape, when a show needs more room. |
+| Missing lengths | `Poster.tsx` | If any song has no length, the page says so and draws no rings. Lengths are never estimated. |
+| Smallest ring | `../look/constants.ts` | Songs under 2:30 get the 2:30 ring. Any smaller, and a ring in the middle of a segue chain can't fit both neighbors. |
+| Layout | `layout.ts` | One column per set, encore in the right column above the title. `->` links rings, `>` leaves them nearly touching, a full stop leaves a gap. A very long set, such as a Halloween album, is split into two close columns, the second starting a bit lower. The sheet grows, keeping its shape, when a show needs more room. |
 | Colors | `colors.ts` | Debut-year ramp sampled from the poster. Stretched to each show's oldest and newest debuts. |
 
 **Data for 2/26/2003.** Lengths are Phish.in's track durations, rounded to the second. Debut years are each song's first

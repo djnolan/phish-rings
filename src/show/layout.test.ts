@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { PX_PER_UNIT, TUBE_RADIUS } from '../look/constants'
+import { diameterForSeconds, MIN_RING_SECONDS, PX_PER_UNIT, TUBE_RADIUS } from '../look/constants'
 import { ringCenterline, type RingSpec } from '../look/ringGeometry'
 import { TUNING } from '../look/tuning'
 import worcester from './2003-02-26.json'
@@ -65,10 +65,37 @@ test('Worcester: 19 songs with real lengths on a poster-size sheet', () => {
 
 test('Worcester: true segues thread through each other, everything else stays apart', () => checkNeighbors(show))
 
-test('ring area tracks song length with no minimum size', () => {
+test('ring area tracks song length, down to a minimum size', () => {
   const rings = lay(show).rings
   const d = (t: string) => rings.find((r) => r.song.title === t)!.spec.diameter
-  expect((d('You Enjoy Myself') / d('Low Rider')) ** 2).toBeCloseTo(1435 / 125)
+  expect((d('You Enjoy Myself') / d('Blue Skies')) ** 2).toBeCloseTo(1435 / 180)
+  expect(d('Low Rider')).toBe(diameterForSeconds(MIN_RING_SECONDS)) // 2:05
+})
+
+test('very short songs link without pressing their neighbors into each other', () => {
+  const { rings } = lay(made(['1', [song('Simple', 563, 'true'), song('Catapult', 70, 'true'), song('Simple', 108, 'true'), song('The Lizards', 709)]]))
+  rings.forEach((a, i) => rings.slice(i + 1).forEach((b) => expect(clearance(a.spec, b.spec), `${a.song.title} / ${b.song.title}`).toBeGreaterThan(-0.05)))
+})
+
+test('a costume set becomes two close, offset columns without breaking a segue', () => {
+  const album = Array.from({ length: 29 }, (_, i) => song(`Album ${i}`, 120 + ((i * 97) % 300), i > 11 && i < 16 ? 'true' : 'none', true))
+  const s = made(['1', [song('a', 500), song('b', 300)]], ['2', album], ['3', [song('c', 900)]], ['E', [song('d', 300)]])
+  checkNeighbors(s)
+  const { sheet, rings } = lay(s)
+  expect(sheet[1]).toBeLessThan(5700 * 1.5)
+  const set2 = rings.filter((r) => r.set === '2')
+  const xs = [...new Set(set2.map((r) => r.spec.center[0]))]
+  expect(xs).toHaveLength(2)
+  const right = set2.findIndex((r) => r.spec.center[0] === xs[1])
+  expect(xs[1]).toBeGreaterThan(xs[0])
+  expect(set2.slice(right).every((r) => r.spec.center[0] === xs[1])).toBe(true) // left column first, then right
+  expect(set2[right - 1].song.segueNext).toBe('none')
+  const xsOf = (part: typeof set2) => part.flatMap((r) => points(r.spec).map((p) => p[0]))
+  expect(Math.min(...xsOf(set2.slice(right))) - Math.max(...xsOf(set2.slice(0, right)))).toBeGreaterThan(2 * TUBE_RADIUS)
+  // Set 3 stays clear of the wider set 2.
+  const edge = Math.max(...set2.map((r) => r.spec.center[0] + r.spec.diameter / 2))
+  const c = rings.find((r) => r.song.title === 'c')!
+  expect(c.spec.center[0] - c.spec.diameter / 2).toBeGreaterThan(edge)
 })
 
 test('a missing length anywhere fails the whole show', () => {

@@ -22,7 +22,7 @@ those copies have no show API, so use the Netlify preview on each pull request i
 | --- | --- |
 | `/` | The 2/26/2003 poster, with the original alongside if you tick the box |
 | `/?date=1997-11-22` | Any other show |
-| `/?date=1999-12-31` | The message for a show with a missing song length |
+| `/?date=1989-12-30` | The message for a show with a missing song length |
 | `/?view=spike` | Phase 1's tuning page: one ring and one linked pair against poster crops |
 
 ![Original and render](docs/show/compare.jpg)
@@ -55,24 +55,23 @@ It needs the Phish.net key in the `PHISHNET_API_KEY` environment variable. To ru
 | Endpoint | `netlify/functions/show.mts`, `server/showResponse.ts` | Shows are cached for a day (10 minutes for the first two weeks after a show), Phish.net's song list for a day. |
 | API calls | `server/sources.ts` | An outage at either API is an error, never a show with missing lengths. |
 | Joining | `server/buildShow.ts` | Sets, segues, covers and debut years from Phish.net. A one-off song missing from Phish.net's song list counts as a cover that debuted that night. |
-| Lengths | `server/lengths.ts` | Matches setlist to Phish.in tracks by title, in play order. |
+| Lengths | `server/lengths.ts` | Matches setlist to Phish.in tracks by title, in play order. Songs that share a track become one song. |
 
-`seconds` is `null` when Phish.in has no audio for a song, its recording is cut, or several songs share one track
-(usually `HYHU > Bike > HYHU` and the like). Errors look like `{ "error": { "code", "message" } }`, with code
+Songs recorded as one track (usually `HYHU > Bike > HYHU` and the like) become one song with the track's length, and so one ring.
+It takes its debut year and shape from the first song. `seconds` is `null` when Phish.in has no audio for a song or its recording is cut.
+Errors look like `{ "error": { "code", "message" } }`, with code
 `bad_date` (400), `no_show` (404), `source_unavailable` (502) or `not_configured` (500).
 
-**How often lengths are missing** (all Phish shows with a setlist on Phish.net, Dec 27 2026):
+**How often lengths are missing** (all Phish shows with a setlist on Phish.net, Jan 1 2027):
 
 | Years | Shows | Every length known |
 | --- | --- | --- |
-| 1983-89 | 185 | 43 (23%) |
-| 1990-92 | 370 | 143 (39%) |
-| 1993-99 | 593 | 393 (66%) |
-| 2000-09 | 166 | 151 (91%) |
-| 2010-26 | 655 | 596 (91%) |
-| All | 1969 | 1326 (67%) |
-
-In 364 of the 643 incomplete shows, the only gaps are songs that share a track.
+| 1983-89 | 185 | 86 (46%) |
+| 1990-92 | 370 | 268 (72%) |
+| 1993-99 | 593 | 561 (95%) |
+| 2000-09 | 166 | 163 (98%) |
+| 2010-26 | 655 | 630 (96%) |
+| All | 1969 | 1708 (87%) |
 
 ## How the look is built (`src/look/`)
 

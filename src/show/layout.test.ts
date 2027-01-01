@@ -118,6 +118,13 @@ test('long chains, extra sets and huge jams fit on a larger sheet', () => {
   }
 })
 
+test('the title stays clear of a wide split set when there is no encore', () => {
+  const s = made(['1', [song('a', 500)]], ['2', Array.from({ length: 35 }, (_, i) => song(`Night ${i}`, 300 + ((i * 97) % 900)))])
+  const { sheet, rings, text } = lay(s)
+  const right = Math.max(...rings.flatMap((r) => points(r.spec).map((p) => p[0]))) + TUBE_RADIUS
+  expect(text.x - sheet[0] / 2).toBeGreaterThan(right * PX_PER_UNIT)
+})
+
 test('color scale spans the show', () => {
   expect(yearRange(show)).toEqual([1984, 2003])
   expect(colorForYear(1984, [1984, 2003])).toBe('#5697c1')

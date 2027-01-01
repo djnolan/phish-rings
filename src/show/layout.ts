@@ -142,6 +142,8 @@ export function layoutShow(show: TimedShow, look: LookParams, linkOverlap: numbe
   // Poster columns, pushed right only when two neighbors have rings too big to sit side by side.
   const lastColumn = Math.max(textColumn, ...columns.map((c) => c.column))
   const halfWidths = Array.from({ length: lastColumn + 1 }, (_, i) => columns.find((c) => c.column === i)?.halfWidth ?? 0)
+  // The title reaches left of its column's center, encore or not.
+  halfWidths[textColumn] = Math.max(halfWidths[textColumn], TEXT.left)
   const xs: number[] = []
   for (let i = 0; i <= lastColumn; i++) {
     const usual = i < COLUMN_X.length ? COLUMN_X[i] : xs[i - 1] + COLUMN_PITCH

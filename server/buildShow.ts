@@ -1,5 +1,5 @@
 import type { Segue, SetList, Show } from '../src/show/types.ts'
-import { lengthsFor } from './lengths.ts'
+import { piecesFor } from './lengths.ts'
 import type { CatalogSong, InTrack, NetEntry } from './sources.ts'
 
 const PHISH_ID = 1
@@ -23,25 +23,26 @@ export function buildShow(setlist: NetEntry[], catalog: CatalogSong[], tracks: I
 
   const byId = new Map(catalog.map((s) => [s.songid, s]))
   const byTitle = new Map(catalog.map((s) => [s.song.toLowerCase(), s]))
-  const seconds = lengthsFor(entries, tracks)
   const { showdate, venue, city, state, country } = entries[0]
 
   const sets: SetList[] = []
-  entries.forEach((entry, i) => {
-    const label = entry.set.toUpperCase()
+  for (const { from, to, seconds } of piecesFor(entries, tracks)) {
+    // Songs recorded as one track become one song, named for all of them. It looks like the first.
+    const songs = entries.slice(from, to)
+    const [first] = songs
+    const label = first.set.toUpperCase()
     let set = sets.find((s) => s.label === label)
     if (!set) sets.push((set = { label, songs: [] }))
-    const title = entry.song.trim()
     // A handful of one-off covers aren't in the catalog. This show is the only time they were played.
-    const known = byId.get(entry.songid) ?? byTitle.get(title.toLowerCase())
+    const known = byId.get(first.songid) ?? byTitle.get(first.song.trim().toLowerCase())
     set.songs.push({
-      title,
-      seconds: seconds[i],
+      title: songs.map((s) => s.song.trim()).join(' > '),
+      seconds,
       debutYear: Number((known?.debut ?? showdate).slice(0, 4)),
       isCover: known?.artist !== 'Phish',
-      segueNext: segue(entry.trans_mark),
+      segueNext: segue(songs.at(-1)!.trans_mark),
     })
-  })
+  }
   // Nothing follows the last song of a set, whatever its mark says.
   for (const set of sets) set.songs.at(-1)!.segueNext = 'none'
 

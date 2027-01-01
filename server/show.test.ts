@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import expected from '../src/show/2003-02-26.json' with { type: 'json' }
 import { buildShow } from './buildShow.ts'
 import worcester from './fixtures/2003-02-26.json' with { type: 'json' }
-import { lengthsFor } from './lengths.ts'
+import { piecesFor } from './lengths.ts'
 import { showResponse } from './showResponse.ts'
 import type { InTrack, NetEntry } from './sources.ts'
 
@@ -15,6 +15,9 @@ const entry = (song: string, position: number, more: Partial<NetEntry> = {}): Ne
 const track = (title: string, position: number, seconds: number, more: Partial<InTrack> = {}): InTrack => ({
   title, position, duration: seconds * 1000, audio_status: seconds ? 'complete' : 'missing', set_name: 'Set 1', songs: [{ title, slug: '', alias: null }], ...more,
 })
+/** Each piece as its songs and its length. */
+const pieces = (entries: NetEntry[], tracks: InTrack[]) => piecesFor(entries, tracks).map(({ from, to, seconds }) => [entries.slice(from, to).map((e) => e.song).join(' > '), seconds])
+const lengths = (entries: NetEntry[], tracks: InTrack[]) => pieces(entries, tracks).map(([, seconds]) => seconds)
 const tagged = (...titles: string[]) => titles.map((title) => ({ title, slug: '', alias: null }))
 
 test('Worcester from the real API responses matches the hand-checked file', () => {
@@ -27,23 +30,47 @@ test('no Phish.in show means null lengths, not made-up ones', () => {
   expect(songs.every((s) => s.seconds === null)).toBe(true)
 })
 
-test('songs filed together as one track have no length of their own', () => {
+test('songs recorded as one track are one piece', () => {
   const names = ['Maze', 'Hold Your Head Up', 'Bike', 'Hold Your Head Up', 'Cavern']
-  const medley = track('HYHU > Bike > HYHU', 2, 400, { songs: tagged('Hold Your Head Up', 'Bike') })
-  expect(lengthsFor(names.map((n, i) => entry(n, i + 1)), [track('Maze', 1, 600), medley, track('Cavern', 3, 280)])).toEqual([600, null, null, null, 280])
-  // The same, when the title names only one of them.
-  expect(lengthsFor([entry('Stash', 1), entry('Jam', 2)], [track('Stash', 1, 900, { songs: tagged('Stash', 'Jam') })])).toEqual([null, null])
+  const entries = names.map((n, i) => entry(n, i + 1))
+  const medley = (more: Partial<InTrack> = {}) => track('HYHU > Bike > HYHU', 2, 400, { songs: tagged('Hold Your Head Up', 'Bike'), ...more })
+  const around = [track('Maze', 1, 600), track('Cavern', 3, 280)]
+  const joined = 'Hold Your Head Up > Bike > Hold Your Head Up'
+  expect(pieces(entries, [...around, medley()])).toEqual([['Maze', 600], [joined, 400], ['Cavern', 280]])
+  // Not every song in the title is always tagged.
+  expect(pieces(entries, [...around, medley({ songs: tagged('Bike') })])).toEqual([['Maze', 600], [joined, 400], ['Cavern', 280]])
+  // A cut recording has no length, shared or not.
+  expect(pieces(entries, [...around, medley({ audio_status: 'partial' })])).toEqual([['Maze', 600], [joined, null], ['Cavern', 280]])
+  // Some tracks only say so in their tags.
+  expect(pieces([entry('Stash', 1), entry('Jam', 2)], [track('Stash', 1, 900, { songs: tagged('Stash', 'Jam') })])).toEqual([['Stash > Jam', 900]])
+})
+
+test('songs with their own tracks are not joined', () => {
+  const entries = ['Harry Hood', 'Jam', 'Fee'].map((n, i) => entry(n, i + 1))
+  const hood = track('Harry Hood', 1, 800, { songs: tagged('Harry Hood', 'Jam') })
+  expect(pieces(entries, [hood, track('Jam', 2, 200), track('Fee', 3, 300)])).toEqual([['Harry Hood', 800], ['Jam', 200], ['Fee', 300]])
+  // Nor are songs on either side of a set break.
+  expect(pieces([entry('Stash', 1), entry('Jam', 2, { set: '2' })], [track('Stash', 1, 900, { songs: tagged('Stash', 'Jam') })])).toEqual([['Stash', 900], ['Jam', null]])
+})
+
+test('a shared track makes one song that looks like its first and runs on like its last', () => {
+  const alumni = entry('Alumni Blues', 1, { trans_mark: ' > ' })
+  const entries = [alumni, entry('Letter to Jimmy Page', 2, { trans_mark: ' > ' }), { ...alumni, position: 3, trans_mark: ' -> ' }, entry('Fee', 4)]
+  const songs = [{ songid: alumni.songid, song: 'Alumni Blues', artist: 'Phish', debut: '1985-03-16' }]
+  const show = buildShow(entries, songs, [track('Alumni Blues > Letter to Jimmy Page > Alumni Blues', 1, 379), track('Fee', 2, 300)])!
+  expect(show.sets[0].songs[0]).toEqual({ title: 'Alumni Blues > Letter to Jimmy Page > Alumni Blues', seconds: 379, debutYear: 1985, isCover: false, segueNext: 'true' })
+  expect(show.sets[0].songs).toHaveLength(2)
 })
 
 test('cut recordings and missing audio have no length', () => {
   const entries = ['Tela', 'Possum', 'Fee'].map((n, i) => entry(n, i + 1))
-  expect(lengthsFor(entries, [track('Tela', 1, 8, { audio_status: 'partial' }), track('Possum', 2, 0), track('Fee', 3, 300)])).toEqual([null, null, 300])
+  expect(lengths(entries, [track('Tela', 1, 8, { audio_status: 'partial' }), track('Possum', 2, 0), track('Fee', 3, 300)])).toEqual([null, null, 300])
 })
 
 test('repeats, intros, soundchecks and false starts do not shift lengths', () => {
   const entries = [entry('Harpua', 1), entry('Vibration of Life', 2), entry('Harpua', 3), entry('You Enjoy Myself', 4, { set: '2' })]
   expect(
-    lengthsFor(entries, [
+    lengths(entries, [
       track('(Check) Harpua', 1, 11, { songs: tagged('Harpua') }),
       track('Intro', 2, 79),
       track('Harpua', 3, 247),
@@ -56,7 +83,7 @@ test('repeats, intros, soundchecks and false starts do not shift lengths', () =>
 })
 
 test('a song split over two tracks but listed once has no single length', () => {
-  expect(lengthsFor([entry('Harpua', 1), entry('Fee', 2)], [track('Harpua', 1, 324), track('Fee', 2, 300), track('Harpua', 3, 256)])).toEqual([null, 300])
+  expect(lengths([entry('Harpua', 1), entry('Fee', 2)], [track('Harpua', 1, 324), track('Fee', 2, 300), track('Harpua', 3, 256)])).toEqual([null, 300])
 })
 
 test('picks the concert over a TV spot or another band on the same date', () => {

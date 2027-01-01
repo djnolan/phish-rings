@@ -2,6 +2,7 @@
 export type Segue = 'none' | 'soft' | 'true'
 
 export interface Song {
+  /** Songs recorded as one track are one song here, titled like "Alumni Blues > Letter to Jimmy Page > Alumni Blues". */
   title: string
   /** Track length from Phish.in, or null when it has none. Never estimated. */
   seconds: number | null

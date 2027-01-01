@@ -51,6 +51,15 @@ body {
   color: white;
 }
 
+.controls input[type='date'] {
+  font: inherit;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+}
+
 .controls .sep {
   width: 8px;
 }
@@ -229,19 +238,24 @@ figcaption {
   font: 400 calc(38 * var(--u)) / 1 system-ui, sans-serif;
 }
 
-.no-lengths {
+.message {
   padding: 96px 24px;
   text-align: center;
   background: var(--paper);
 }
 
-.no-lengths h2 {
+.message h2 {
   font-size: 22px;
   margin: 0 0 8px;
 }
 
-.no-lengths p {
+.message p {
   margin: 0 auto;
   max-width: 44ch;
   color: var(--muted);
+}
+
+.message .controls {
+  justify-content: center;
+  margin-top: 16px;
 }

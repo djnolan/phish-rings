@@ -25,7 +25,12 @@ export function posterToWorld(px: number, py: number, cx: number, cy: number): [
   return [(px - cx) / PX_PER_UNIT, -(py - cy) / PX_PER_UNIT]
 }
 
-/** No minimum size: a ring is always its song's real length. */
+/**
+ * Songs shorter than this get this length's ring. Any smaller, and the hole of a ring in the middle
+ * of a segue chain has no room for both neighbors' tubes.
+ */
+export const MIN_RING_SECONDS = 150
+
 export function diameterForSeconds(seconds: number): number {
-  return SIZE_K * Math.sqrt(seconds)
+  return SIZE_K * Math.sqrt(Math.max(MIN_RING_SECONDS, seconds))
 }

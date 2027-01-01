@@ -3,9 +3,9 @@
 Pick a Phish show, get its setlist back as 3D clay rings, ready to save as a poster or wallpaper.
 Based on the 2/26/2003 Worcester poster (`phish_worcester_1.png`).
 
-## Status: phase 2, one full show
+## Status: phase 4, any show by date
 
-The whole 2/26/2003 Worcester show, drawn from a local file (`src/show/2003-02-26.json`).
+Pick a date and the app draws that show from `/api/show/:date`. The date entry and messages are plain stand-ins until the design phase.
 
 ```sh
 npm install
@@ -13,12 +13,16 @@ npm run dev        # http://localhost:5173
 npm test           # layout, links, color scale and the show API
 ```
 
-Every pushed branch is published to `https://djnolan.github.io/phish-rings/<branch>/` (slashes become dashes) by `.github/workflows/pages-preview.yml`. Stopgap until Netlify.
+`npm run dev` and `npm run preview` get shows from the live site's API, so they need no key.
+
+Every pushed branch is published to `https://djnolan.github.io/phish-rings/<branch>/` (slashes become dashes) by `.github/workflows/pages-preview.yml`. Stopgap from before Netlify:
+those copies have no show API, so use the Netlify preview on each pull request instead.
 
 | URL | Shows |
 | --- | --- |
-| `/` | The poster, with the original alongside if you tick the box |
-| `/?lengths=missing` | The message for a show with a missing song length |
+| `/` | The 2/26/2003 poster, with the original alongside if you tick the box |
+| `/?date=1997-11-22` | Any other show |
+| `/?date=1989-12-30` | The message for a show with a missing song length |
 | `/?view=spike` | Phase 1's tuning page: one ring and one linked pair against poster crops |
 
 ![Original and render](docs/show/compare.jpg)
@@ -31,8 +35,10 @@ To refresh the screenshots, start the dev server, then run `NODE_PATH=$(npm root
 | Piece | File | Notes |
 | --- | --- | --- |
 | Show object | `types.ts` | The normalized show the renderer receives. `seconds` is `null` when Phish.in has no length. |
-| Missing lengths | `Poster.tsx` | If any song has no length, the page says so and draws no rings. Lengths are never estimated and have no minimum. |
-| Layout | `layout.ts` | One column per set, encore in the right column above the title. `->` links rings, `>` leaves them nearly touching, a full stop leaves a gap. The sheet grows, keeping its shape, when a show needs more room. |
+| Loading | `loadShow.ts`, `useShow.ts` | Fetches the show for the date in the URL. A date without a show and an outage get different messages. |
+| Missing lengths | `Poster.tsx` | If any song has no length, the page says so and draws no rings. Lengths are never estimated. |
+| Smallest ring | `../look/constants.ts` | Songs under 2:30 get the 2:30 ring. Any smaller, and a ring in the middle of a segue chain can't fit both neighbors. |
+| Layout | `layout.ts` | One column per set, encore in the right column above the title. `->` links rings, `>` leaves them nearly touching, a full stop leaves a gap. A very long set, such as a Halloween album, is split into two close columns, the second starting a bit lower. The sheet grows, keeping its shape, when a show needs more room. |
 | Colors | `colors.ts` | Debut-year ramp sampled from the poster. Stretched to each show's oldest and newest debuts. |
 
 **Data for 2/26/2003.** Lengths are Phish.in's track durations, rounded to the second. Debut years are each song's first
@@ -41,7 +47,7 @@ Phish.in marks Clone, Drifting and Final Flight as originals, so covers come fro
 
 ## Shows by date: `/api/show/:date`
 
-A Netlify function that returns the show object in `src/show/types.ts` for any date. The app doesn't use it yet.
+A Netlify function that returns the show object in `src/show/types.ts` for any date.
 It needs the Phish.net key in the `PHISHNET_API_KEY` environment variable. To run it locally: `npx netlify-cli dev`.
 
 | Piece | File | Notes |
@@ -49,24 +55,23 @@ It needs the Phish.net key in the `PHISHNET_API_KEY` environment variable. To ru
 | Endpoint | `netlify/functions/show.mts`, `server/showResponse.ts` | Shows are cached for a day (10 minutes for the first two weeks after a show), Phish.net's song list for a day. |
 | API calls | `server/sources.ts` | An outage at either API is an error, never a show with missing lengths. |
 | Joining | `server/buildShow.ts` | Sets, segues, covers and debut years from Phish.net. A one-off song missing from Phish.net's song list counts as a cover that debuted that night. |
-| Lengths | `server/lengths.ts` | Matches setlist to Phish.in tracks by title, in play order. |
+| Lengths | `server/lengths.ts` | Matches setlist to Phish.in tracks by title, in play order. Songs that share a track become one song. |
 
-`seconds` is `null` when Phish.in has no audio for a song, its recording is cut, or several songs share one track
-(usually `HYHU > Bike > HYHU` and the like). Errors look like `{ "error": { "code", "message" } }`, with code
+Songs recorded as one track (usually `HYHU > Bike > HYHU` and the like) become one song with the track's length, and so one ring.
+It takes its debut year and shape from the first song. `seconds` is `null` when Phish.in has no audio for a song or its recording is cut.
+Errors look like `{ "error": { "code", "message" } }`, with code
 `bad_date` (400), `no_show` (404), `source_unavailable` (502) or `not_configured` (500).
 
-**How often lengths are missing** (all Phish shows with a setlist on Phish.net, Dec 27 2026):
+**How often lengths are missing** (all Phish shows with a setlist on Phish.net, Jan 1 2027):
 
 | Years | Shows | Every length known |
 | --- | --- | --- |
-| 1983-89 | 185 | 43 (23%) |
-| 1990-92 | 370 | 143 (39%) |
-| 1993-99 | 593 | 393 (66%) |
-| 2000-09 | 166 | 151 (91%) |
-| 2010-26 | 655 | 596 (91%) |
-| All | 1969 | 1326 (67%) |
-
-In 364 of the 643 incomplete shows, the only gaps are songs that share a track.
+| 1983-89 | 185 | 86 (46%) |
+| 1990-92 | 370 | 268 (72%) |
+| 1993-99 | 593 | 561 (95%) |
+| 2000-09 | 166 | 163 (98%) |
+| 2010-26 | 655 | 630 (96%) |
+| All | 1969 | 1708 (87%) |
 
 ## How the look is built (`src/look/`)
 
